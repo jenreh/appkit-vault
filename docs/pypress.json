@@ -1,0 +1,14 @@
+{
+  "title": "appkit-vault",
+  "themeConfig": {
+    "nav": [],
+    "sidebar": {
+      "/": [
+        {
+          "text": "appkit-vault",
+          "link": "/"
+        }
+      ]
+    }
+  }
+}

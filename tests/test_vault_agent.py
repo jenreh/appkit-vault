@@ -42,7 +42,7 @@ def test_install_writes_plist_and_bootstraps(tmp_path: Path) -> None:
         "serve",
     ]
     assert plist["KeepAlive"] is True
-    assert (tmp_path / ".appkit/vault-server/logs").is_dir()
+    assert (tmp_path / ".config/appkit/vault-server/logs").is_dir()
     assert run.calls[-1] == ["launchctl", "bootstrap", "gui/501", str(path)]
 
 

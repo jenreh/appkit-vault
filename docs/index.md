@@ -27,7 +27,7 @@ Install the command once. From a checkout of this repository:
 task tool:install
 ```
 
-Put the settings in `~/.appkit/vault-server/vault.env`. The vault reads this file
+Put the settings in `~/.config/appkit/vault-server/vault.env`. The vault reads this file
 on every start, and real environment variables win over it.
 
 ```bash
@@ -53,13 +53,13 @@ appkit-vault agent install
 ```
 
 `appkit-vault agent status` and `appkit-vault agent uninstall` check and remove
-the agent. Its log is `~/.appkit/vault-server/logs/vault.log`.
+the agent. Its log is `~/.config/appkit/vault-server/logs/vault.log`.
 
 | Folder | Holds |
 |---|---|
-| `~/.appkit/vault-server/data` | Encrypted secrets, owner, token hashes |
-| `~/.appkit/vault-server/keys` | Passphrase, token signing key, TLS key |
-| `~/.appkit/vault-certs` | `ca.pem`, the public CA certificate for clients |
+| `~/.config/appkit/vault-server/data` | Encrypted secrets, owner, token hashes |
+| `~/.config/appkit/vault-server/keys` | Passphrase, token signing key, TLS key |
+| `~/.config/appkit/vault-certs` | `ca.pem`, the public CA certificate for clients |
 
 `appkit-vault serve --data-dir <folder>` keeps all three below another folder.
 
@@ -72,7 +72,7 @@ warn about it until you trust it once:
 task trust
 ```
 
-This adds `~/.appkit/vault-certs/ca.pem` to your login keychain. Chrome and Safari
+This adds `~/.config/appkit/vault-certs/ca.pem` to your login keychain. Chrome and Safari
 use it at once. Firefox uses it while `security.enterprise_roots.enabled` is
 `true` in `about:config`, which is the default on macOS.
 
@@ -96,7 +96,7 @@ limits come from macOS: the rule disables iCloud Private Relay, and it is lost o
 every restart of the Mac, so run the command again after a restart.
 
 With Docker Desktop or OrbStack use `https://host.docker.internal:8443` instead.
-Mount `~/.appkit/vault-certs` into the container and point the client at its
+Mount `~/.config/appkit/vault-certs` into the container and point the client at its
 `ca.pem`.
 
 ## Use it from an application
@@ -105,7 +105,7 @@ Mount `~/.appkit/vault-certs` into the container and point the client at its
 
 ```bash
 export SECRET_PROVIDER=appkit_vault
-export APPKIT_VAULT_CA_BUNDLE="$HOME/.appkit/vault-certs/ca.pem"
+export APPKIT_VAULT_CA_BUNDLE="$HOME/.config/appkit/vault-certs/ca.pem"
 # APPKIT_VAULT_URL defaults to https://localhost:8443
 appkit-secrets login
 appkit-secrets list
@@ -131,9 +131,9 @@ docker build -t appkit/vault .
 ```bash
 docker run -d --name appkit-vault -p 127.0.0.1:8443:8443 \
   -e VAULT_GITHUB_CLIENT_ID=<client id> \
-  -v "$HOME/.appkit/vault-server/data:/data" \
-  -v "$HOME/.appkit/vault-server/keys:/keys" \
-  -v "$HOME/.appkit/vault-certs:/certs" \
+  -v "$HOME/.config/appkit/vault-server/data:/data" \
+  -v "$HOME/.config/appkit/vault-server/keys:/keys" \
+  -v "$HOME/.config/appkit/vault-certs:/certs" \
   appkit/vault
 ```
 
@@ -165,7 +165,7 @@ appkit-vault agent uninstall
 ```
 
 ```bash
-rm -r ~/.appkit/vault-server/data ~/.appkit/vault-server/keys
+rm -r ~/.config/appkit/vault-server/data ~/.config/appkit/vault-server/keys
 ```
 
 Then start the vault again and run `appkit-secrets login`.

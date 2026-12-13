@@ -1,6 +1,6 @@
 """Settings of the vault service, read from `VAULT_*` environment variables.
 
-The optional file `~/.appkit/vault-server/vault.env` holds the same variables, so
+The optional file `~/.config/appkit/vault-server/vault.env` holds the same variables, so
 a launchd agent needs no shell profile. The real environment wins over it.
 """
 
@@ -10,7 +10,7 @@ from typing import Any
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_HOME = Path("~/.appkit/vault-server")
+DEFAULT_HOME = Path("~/.config/appkit/vault-server")
 ENV_FILE = (DEFAULT_HOME / "vault.env").expanduser()
 
 
@@ -25,7 +25,7 @@ class VaultSettings(BaseSettings):
     data_dir: Path = DEFAULT_HOME / "data"
     keys_dir: Path = DEFAULT_HOME / "keys"
     # Consumers (devcontainers, host tools) read `ca.pem` from here.
-    certs_dir: Path = Path("~/.appkit/vault-certs")
+    certs_dir: Path = Path("~/.config/appkit/vault-certs")
 
     github_client_id: str | None = None
     allowed_principals: str = ""

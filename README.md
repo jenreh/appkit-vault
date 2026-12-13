@@ -18,8 +18,8 @@
 
 ```sh
 task tool:install
-mkdir -p ~/.appkit/vault-server
-echo "VAULT_GITHUB_CLIENT_ID=<client id of a GitHub OAuth app with Device Flow>" >> ~/.appkit/vault-server/vault.env
+mkdir -p ~/.config/appkit/vault-server
+echo "VAULT_GITHUB_CLIENT_ID=<client id of a GitHub OAuth app with Device Flow>" >> ~/.config/appkit/vault-server/vault.env
 appkit-vault agent install
 ```
 

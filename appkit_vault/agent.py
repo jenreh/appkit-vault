@@ -58,7 +58,7 @@ class Agent:
     ) -> None:
         self._plist = plist_path(home)
         self._logs = (
-            (home / ".appkit" / "vault-server" / "logs")
+            (home / ".config" / "appkit" / "vault-server" / "logs")
             if home is not None
             else (DEFAULT_HOME / "logs").expanduser()
         )

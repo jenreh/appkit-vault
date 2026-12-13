@@ -75,8 +75,10 @@ class TestSettings:
     def test_host_defaults(self, dirs: Path) -> None:
         settings = VaultSettings()
 
-        assert settings.certs_dir == Path("~/.appkit/vault-certs").expanduser()
-        assert settings.data_dir == Path("~/.appkit/vault-server/data").expanduser()
+        assert settings.certs_dir == Path("~/.config/appkit/vault-certs").expanduser()
+        assert (
+            settings.data_dir == Path("~/.config/appkit/vault-server/data").expanduser()
+        )
 
     def test_env_file(self, dirs: Path) -> None:
         env_file = dirs / "vault.env"
