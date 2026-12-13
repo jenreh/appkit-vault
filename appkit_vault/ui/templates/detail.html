@@ -18,29 +18,36 @@
       <th>Created (UTC)</th>
       <th>Activates</th>
       <th>Expires</th>
-      <th>Content type</th>
-      <th>Tags</th>
       <th>Value</th>
     </tr>
   </thead>
-  <tbody>
-    {% for record in versions %}
+  {% for record in versions %}
+  {% set tags = record.properties.tags or {} %}
+  <tbody class="version-group">
     <tr data-version-row>
       <td class="version"><a href="/ui/secrets/{{ name }}/versions/{{ record.version }}/edit" title="Edit properties of version {{ record.version }}"><code>{{ record.version[:8] }}</code></a>{% if loop.first %} <span class="badge current">current</span>{% endif %}</td>
       <td>{% include "_enabled.html" %}</td>
       <td class="dim">{{ record.created | time }}</td>
       <td class="dim">{{ record.properties.nbf | time }}</td>
       <td class="dim">{{ record.properties.exp | time }}</td>
-      <td class="dim">{{ record.properties.content_type or "" }}</td>
-      <td>{% for key, value in (record.properties.tags or {}).items() %}<span class="tag">{{ key }}={{ value }}</span> {% endfor %}</td>
       <td class="secret">
-        <span id="value-{{ record.version }}" data-slot>••••••••</span>
-        <button type="button" hx-post="/ui/secrets/{{ name }}/versions/{{ record.version }}/reveal" hx-target="#value-{{ record.version }}" class="subtle">Show</button>
-        <button type="button" class="subtle" data-copy="/ui/secrets/{{ name }}/versions/{{ record.version }}/value">Copy</button>
+        <div class="secret-cell">
+          <span id="value-{{ record.version }}" data-slot>••••••••</span>
+          <button type="button" hx-post="/ui/secrets/{{ name }}/versions/{{ record.version }}/reveal" hx-target="#value-{{ record.version }}" class="subtle">Show</button>
+          <button type="button" class="subtle" data-copy="/ui/secrets/{{ name }}/versions/{{ record.version }}/value">Copy</button>
+        </div>
       </td>
     </tr>
-    {% endfor %}
+    {% if record.properties.content_type or tags %}
+    <tr class="version-meta" data-version-meta>
+      <td colspan="6">
+        {% if record.properties.content_type %}<span class="meta-label">Content type</span> <span class="meta-value">{{ record.properties.content_type }}</span>{% endif %}
+        {% if tags %}<span class="meta-label">Tags</span> {% for key, value in tags.items() %}<span class="tag">{{ key }}={{ value }}</span> {% endfor %}{% endif %}
+      </td>
+    </tr>
+    {% endif %}
   </tbody>
+  {% endfor %}
 </table>
 </div>
 {% endblock %}

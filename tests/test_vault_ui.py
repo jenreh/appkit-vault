@@ -217,7 +217,10 @@ def test_new_version_and_edit_properties(ui: Ui) -> None:
     after = ui.get("/ui/secrets/a").text
 
     assert detail.count("data-version-row") == 2
+    assert "data-version-meta" not in detail
     assert edit.status_code == 303
+    assert after.count("data-version-meta") == 1
+    assert "team=core" in after
     assert "json" in after
     assert "2031-01-01" in after
     assert "Disabled" in after
