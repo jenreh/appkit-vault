@@ -19,8 +19,8 @@ includes:
   #   taskfile: ./taskfiles/Taskfile.reflex.yml
   #   flatten: true
 
-  db:
-    taskfile: ./taskfiles/Taskfile.db.yml
+  # db:
+  #   taskfile: ./taskfiles/Taskfile.db.yml
 
   # docker:
   #   taskfile: ./taskfiles/Taskfile.docker.yml
@@ -108,6 +108,33 @@ tasks:
       - echo "🔍 Auditing the upgraded dependencies..."
       - task: audit
       - echo "✅ Done. Review the uv.lock diff, then run task lint and task test."
+
+  # ----------------------------------------------------------------------------
+  # Local vault on this machine (docs/index.md)
+  # ----------------------------------------------------------------------------
+
+  serve:
+    desc: Run the vault from this checkout on https://localhost:8443
+    cmd: uv run appkit-vault serve
+
+  tool:install:
+    desc: Install appkit-vault from this checkout as a uv tool (editable)
+    cmd: uv tool install --force --editable .
+
+  agent:install:
+    desc: Keep the installed vault running in the background (macOS launchd)
+    cmd: appkit-vault agent install
+
+  agent:uninstall:
+    desc: Stop and remove the launchd agent
+    cmd: appkit-vault agent uninstall
+
+  trust:
+    desc: Trust the vault's CA in the macOS login keychain
+    cmds:
+      - |
+        [ -s "$HOME/.appkit/vault-certs/ca.pem" ] || { echo "Start the vault first, it writes ~/.appkit/vault-certs/ca.pem."; exit 1; }
+      - security add-trusted-cert -r trustRoot -p ssl -k "$HOME/Library/Keychains/login.keychain-db" "$HOME/.appkit/vault-certs/ca.pem"
 
   clean:
     desc: Clean cache and build artifacts

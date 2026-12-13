@@ -1,12 +1,12 @@
 [project]
 name = "appkit-vault"
 version = "1.0.0"
-description = "A local development vault. API compatible with azure"
+description = "Local, Azure Key Vault compatible secret store for development"
 readme = "README.md"
 requires-python = ">=3.14"
 license = { text = "MIT" }
 authors = [{ name = "Jens Rehpöhler" }]
-keywords = []
+keywords = ["key vault", "secrets", "development", "devcontainer"]
 classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
@@ -15,19 +15,24 @@ classifiers = [
 ]
 
 dependencies = [
-    "fastmcp>=4.2.0",
-    "typer>=0.29.1",
-    "rich>=15.0.0",
-    "pydantic>=2.14.3",
-    "pydantic-settings>=2.16.3",
-    "sqlalchemy>=2.1.8",
-    "alembic>=1.20.1",
-    "psycopg[binary,pool]>=3.3.9",
+    "cryptography>=51.0.1",
+    "fastapi>=0.168.0",
+    "httpx2>=2.18.1",
+    "jinja2>=3.1.6",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "pyjwt>=2.15.1",
+    "python-multipart>=0.0.34",
+    "sqlalchemy>=2.1.10",
+    "typer>=0.29.3",
+    "uvicorn>=0.56.0",
 ]
 
 [dependency-groups]
 dev = [
     "bump-my-version>=1.8.1",
+    "azure-keyvault-secrets>=4.12.0",
+    "httpx>=0.28.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
@@ -39,8 +44,7 @@ dev = [
 ]
 
 [project.scripts]
-# appkit_vault = "appkit_vault.cli.main:app"
-# appkit_vault-mcp = "appkit_vault.mcp_server.server:main"
+appkit-vault = "appkit_vault.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/jenreh/appkit-vault"
@@ -48,6 +52,7 @@ Repository = "https://github.com/jenreh/appkit-vault"
 
 [tool.hatch.build.targets.wheel]
 packages = ["appkit_vault"]
+artifacts = ["appkit_vault/ui/templates/**", "appkit_vault/ui/static/**"]
 
 [tool.hatch.build.targets.sdist]
 include = [
@@ -97,6 +102,8 @@ ignore = [
     "N811",
     "N818",
     "PLR0913",
+    # FastAPI handlers take their dependencies as parameters.
+    "PLR0917",
     "PT011",
     "PT012",
     "RUF012",
@@ -164,6 +171,7 @@ select = [
     "S101",
     "PLR2004",
     "ANN001",
+    "S105",
     "S106",
     "SLF001",
     "RET504",
@@ -195,6 +203,7 @@ known-local-folder = ["appkit_vault"]
 cache_dir = ".cache/pytest"
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 # Type checking with `ty` (Astral). Run via `task typecheck` (uv run ty check).
 [tool.ty.environment]
@@ -206,7 +215,6 @@ exclude = [
     ".cache",
     ".claude",
     ".venv",
-    "alembic/versions",
     "build",
     "dist",
 ]

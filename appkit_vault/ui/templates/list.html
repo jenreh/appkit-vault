@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="toolbar">
+  <h1>Secrets</h1>
+  <a class="button primary" href="/ui/new"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Generate/Import</a>
+  <form method="get" action="/ui" class="search">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></svg>
+    <input type="search" name="q" value="{{ q }}" placeholder="Search by name" aria-label="Search by name" />
+    <input type="hidden" name="sort" value="{{ sort }}" />
+    <input type="hidden" name="order" value="{{ order }}" />
+    <button type="submit">Search</button>
+  </form>
+</div>
+{% macro sort_link(field, label) -%}
+  {% set next = "desc" if sort == field and order == "asc" else "asc" %}
+  <a href="/ui?q={{ q | urlencode }}&sort={{ field }}&order={{ next }}">{{ label }}{% if sort == field %} {{ "▲" if order == "asc" else "▼" }}{% endif %}</a>
+{%- endmacro %}
+<div class="table-card">
+<table>
+  <thead>
+    <tr>
+      <th>{{ sort_link("name", "Name") }}</th>
+      <th>Status</th>
+      <th>Content type</th>
+      <th>Expires (UTC)</th>
+      <th>{{ sort_link("updated", "Updated (UTC)") }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for record in records %}
+    <tr>
+      <td class="name"><a href="/ui/secrets/{{ record.name }}">{{ record.name }}</a></td>
+      <td>{% include "_enabled.html" %}</td>
+      <td class="dim">{{ record.properties.content_type or "" }}</td>
+      <td class="dim">{{ record.properties.exp | time }}</td>
+      <td class="dim">{{ record.updated | time }}</td>
+    </tr>
+    {% else %}
+    <tr><td class="empty" colspan="5">No secrets{% if q %} match the search{% endif %}.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if pages > 1 %}
+<nav class="pager">
+  {% if page > 1 %}<a href="/ui?q={{ q | urlencode }}&sort={{ sort }}&order={{ order }}&page={{ page - 1 }}">Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="/ui?q={{ q | urlencode }}&sort={{ sort }}&order={{ order }}&page={{ page + 1 }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

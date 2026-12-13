@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="toolbar">
+  <h1>Deleted secrets</h1>
+  <p class="subtitle">Recover a secret, or purge it for good. Purging cannot be undone.</p>
+</div>
+<div class="table-card">
+<table>
+  <thead><tr><th>Name</th><th>Deleted (UTC)</th><th>Recover</th><th>Purge (cannot be undone)</th></tr></thead>
+  <tbody>
+    {% for record in records %}
+    <tr>
+      <td class="name"><strong>{{ record.name }}</strong></td>
+      <td class="dim">{{ record.deleted_at | time }}</td>
+      <td>
+        <form method="post" action="/ui/deleted/{{ record.name }}/recover">
+          {% include "_csrf.html" %}
+          <button type="submit">Recover</button>
+        </form>
+      </td>
+      <td>
+        <form method="post" action="/ui/deleted/{{ record.name }}/purge" class="inline">
+          {% include "_csrf.html" %}
+          <input type="text" name="confirm" placeholder="Type the name" aria-label="Type the name to purge" autocomplete="off" required />
+          <button class="danger" type="submit">Purge</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td class="empty" colspan="4">There are no deleted secrets.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

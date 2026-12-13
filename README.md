@@ -2,17 +2,30 @@
 
 # appkit-vault
 
-  **A local development vault. API compatible with azure**
+  **Local, Azure Key Vault compatible secret store for development**
 
   ![Version](https://img.shields.io/badge/version-1.0.0-blue)
   [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE.md)
   [![Python](https://img.shields.io/badge/python-3.14%2B-orange)](https://www.python.org)
 
-  [Getting Started](#project-initialization) • [Branching](#branching)
+  [Quick start](#quick-start) • [Docs](docs/index.md) • [Branching](#branching)
 
 </div>
 
 ---
+
+## Quick start
+
+```sh
+task tool:install
+mkdir -p ~/.appkit/vault-server
+echo "VAULT_GITHUB_CLIENT_ID=<client id of a GitHub OAuth app with Device Flow>" >> ~/.appkit/vault-server/vault.env
+appkit-vault agent install
+```
+
+Point any Azure Key Vault client at `https://localhost:8443` and sign in with
+`appkit-secrets login` from `appkit-commons[azure,cli]`. Setup, container access,
+the web interface and the threat model: [docs/index.md](docs/index.md).
 
 ## Project Initialization
 

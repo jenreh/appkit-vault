@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Properties of {{ record.name }}</h1>
+  <p class="muted">Version {{ record.version }}</p>
+  <form method="post" action="/ui/secrets/{{ record.name }}/versions/{{ record.version }}">
+    {% include "_csrf.html" %}
+    {% include "_properties.html" %}
+    <div class="actions">
+      <button class="primary" type="submit">Save</button>
+      <a href="/ui/secrets/{{ record.name }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

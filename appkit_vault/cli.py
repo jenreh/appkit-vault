@@ -1,0 +1,137 @@
+"""`appkit-vault serve | rotate-key | healthcheck | agent`."""
+
+import ipaddress
+import logging
+import os
+import ssl
+from pathlib import Path
+from typing import Annotated, NoReturn
+
+import httpx2
+import typer
+import uvicorn
+
+from appkit_vault import agent
+from appkit_vault.config import VaultSettings
+from appkit_vault.crypto.keyring import Keyring, KeyringError
+from appkit_vault.factory import create_app
+from appkit_vault.files import ensure_dir
+from appkit_vault.storage.database import Database
+from appkit_vault.tls import ensure_tls
+
+app = typer.Typer(
+    name="appkit-vault",
+    help="Local, Azure Key Vault compatible secret store. Development use only.",
+    no_args_is_help=True,
+    add_completion=False,
+)
+app.add_typer(agent.app, name="agent")
+
+DataDir = Annotated[
+    Path | None,
+    typer.Option(
+        "--data-dir",
+        help="Keep data, keys and certs below this folder "
+        "(default: VAULT_*_DIR or ~/.appkit/vault-server).",
+    ),
+]
+Port = Annotated[int, typer.Option(help="HTTPS port.")]
+
+
+def _fail(message: str) -> NoReturn:
+    typer.echo(f"Error: {message}", err=True)
+    raise typer.Exit(1)
+
+
+def _settings(data_dir: Path | None) -> VaultSettings:
+    if data_dir is None:
+        return VaultSettings()
+    base = ensure_dir(data_dir.expanduser())
+    return VaultSettings(
+        data_dir=base / "data", keys_dir=base / "keys", certs_dir=base / "certs"
+    )
+
+
+def _in_container() -> bool:
+    return os.environ.get("VAULT_IN_CONTAINER") == "1" or Path("/.dockerenv").exists()
+
+
+def _is_loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+@app.command()
+def serve(
+    data_dir: DataDir = None,
+    host: Annotated[
+        str, typer.Option(help="Bind address; loopback only outside a container.")
+    ] = "127.0.0.1",
+    port: Port = 8443,
+    log_level: Annotated[
+        str, typer.Option(envvar="VAULT_LOG_LEVEL", help="Python log level.")
+    ] = "INFO",
+) -> None:
+    """Run the vault over HTTPS."""
+    if not _is_loopback(host) and not _in_container():
+        _fail(f"'{host}' is not a loopback address; the vault is for local use only.")
+    logging.basicConfig(
+        level=log_level.upper(),
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    try:
+        settings = _settings(data_dir)
+        application = create_app(settings)
+        tls = ensure_tls(settings.keys_dir, settings.certs_dir, settings.extra_hosts)
+    except (ValueError, KeyringError, OSError) as exc:
+        _fail(str(exc))
+    finally:
+        os.environ.pop("VAULT_INITIAL_PASSPHRASE", None)
+    uvicorn.run(
+        application,
+        host=host,
+        port=port,
+        ssl_certfile=str(tls.certificate),
+        ssl_keyfile=str(tls.key),
+        # No reverse proxy support, and no query strings (OAuth codes) in logs.
+        proxy_headers=False,
+        access_log=False,
+        server_header=False,
+    )
+
+
+@app.command("rotate-key")
+def rotate_key(data_dir: DataDir = None) -> None:
+    """Replace the generated passphrase; secret values are not re-encrypted."""
+    try:
+        settings = _settings(data_dir)
+        if not settings.database_path.is_file():
+            _fail(f"No secret store in {settings.data_dir}.")
+        Keyring(settings.keys_dir, Database(settings.database_path)).rotate()
+    except (ValueError, KeyringError, OSError) as exc:
+        _fail(str(exc))
+    typer.echo("Passphrase rotated.")
+
+
+@app.command()
+def healthcheck(data_dir: DataDir = None, port: Port = 8443) -> None:
+    """Exit 0 when the vault answers over HTTPS."""
+    try:
+        ca = _settings(data_dir).certs_dir / "ca.pem"
+        response = httpx2.get(
+            f"https://127.0.0.1:{port}/healthz",
+            verify=ssl.create_default_context(cafile=str(ca)),
+            trust_env=False,
+            timeout=4,
+        )
+        response.raise_for_status()
+    except (httpx2.HTTPError, OSError) as exc:
+        _fail(f"unhealthy ({type(exc).__name__})")
+
+
+def main() -> None:
+    app()

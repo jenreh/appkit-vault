@@ -1,0 +1,5 @@
+<label>Content type <input type="text" name="content_type" value="{{ fields.content_type or '' }}" maxlength="255" /></label>
+<label>Activation date (UTC) <input type="datetime-local" name="activates" value="{{ fields.activates or '' }}" /></label>
+<label>Expiration date (UTC) <input type="datetime-local" name="expires" value="{{ fields.expires or '' }}" /></label>
+<label>Tags <input type="text" name="tags" value="{{ fields.tags or '' }}" placeholder="name=value, name=value" /></label>
+<label class="check"><input type="checkbox" name="enabled" {% if fields.enabled == "on" or not fields %}checked{% endif %} /> Enabled</label>

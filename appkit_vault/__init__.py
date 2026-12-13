@@ -1,3 +1,3 @@
-"""A local development vault. API compatible with azure"""
+"""Local, Azure Key Vault compatible secret store for development."""
 
 __version__ = "1.0.0"

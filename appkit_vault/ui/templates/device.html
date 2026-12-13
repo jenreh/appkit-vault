@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  {% include "_brand.html" %}
+  <h1>Sign in with GitHub</h1>
+  <p>Open <a href="{{ flow.verification_uri }}" target="_blank" rel="noopener noreferrer">{{ flow.verification_uri }}</a> and enter this code:</p>
+  <p class="code">{{ flow.user_code }}</p>
+  <p class="waiting" hx-get="/ui/login/device/{{ flow.id }}" hx-trigger="every {{ interval }}s">Waiting for you to sign in…</p>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>{% if name %}New version of {{ name }}{% else %}Create a secret{% endif %}</h1>
+  <form method="post" action="{% if name %}/ui/secrets/{{ name }}/new{% else %}/ui/secrets{% endif %}" autocomplete="off">
+    {% include "_csrf.html" %}
+    {% if not name %}
+    <label>Name <input type="text" name="name" value="{{ fields.name or '' }}" required pattern="[0-9a-zA-Z\-]{1,127}" /></label>
+    {% endif %}
+    <label>Value <input type="password" name="value" required autocomplete="new-password" /></label>
+    {% include "_properties.html" %}
+    <div class="actions">
+      <button class="primary" type="submit">Create</button>
+      <a href="{% if name %}/ui/secrets/{{ name }}{% else %}/ui{% endif %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

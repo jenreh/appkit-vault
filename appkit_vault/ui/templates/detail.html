@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="crumbs"><a href="/ui">Secrets</a> / {{ name }}</p>
+<div class="toolbar">
+  <h1>{{ name }}</h1>
+  <a class="button primary" href="/ui/secrets/{{ name }}/new"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> New version</a>
+  <form method="post" action="/ui/secrets/{{ name }}/delete" data-confirm="Delete the secret {{ name }}? It can be recovered until it is purged.">
+    {% include "_csrf.html" %}
+    <button class="danger" type="submit">Delete</button>
+  </form>
+</div>
+<div class="table-card">
+<table>
+  <thead>
+    <tr>
+      <th>Version</th>
+      <th>Status</th>
+      <th>Created (UTC)</th>
+      <th>Activates</th>
+      <th>Expires</th>
+      <th>Content type</th>
+      <th>Tags</th>
+      <th>Value</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for record in versions %}
+    <tr data-version-row>
+      <td class="version"><a href="/ui/secrets/{{ name }}/versions/{{ record.version }}/edit" title="Edit properties of version {{ record.version }}"><code>{{ record.version[:8] }}</code></a>{% if loop.first %} <span class="badge current">current</span>{% endif %}</td>
+      <td>{% include "_enabled.html" %}</td>
+      <td class="dim">{{ record.created | time }}</td>
+      <td class="dim">{{ record.properties.nbf | time }}</td>
+      <td class="dim">{{ record.properties.exp | time }}</td>
+      <td class="dim">{{ record.properties.content_type or "" }}</td>
+      <td>{% for key, value in (record.properties.tags or {}).items() %}<span class="tag">{{ key }}={{ value }}</span> {% endfor %}</td>
+      <td class="secret">
+        <span id="value-{{ record.version }}" data-slot>••••••••</span>
+        <button type="button" hx-post="/ui/secrets/{{ name }}/versions/{{ record.version }}/reveal" hx-target="#value-{{ record.version }}" class="subtle">Show</button>
+        <button type="button" class="subtle" data-copy="/ui/secrets/{{ name }}/versions/{{ record.version }}/value">Copy</button>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

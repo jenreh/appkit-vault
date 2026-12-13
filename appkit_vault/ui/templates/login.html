@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  {% include "_brand.html" %}
+  <h1>Sign in</h1>
+  <p class="muted">This secret store runs on your machine and is for development only.</p>
+  <form method="post" action="/ui/login">
+    <button class="primary wide" type="submit">Sign in with GitHub</button>
+  </form>
+</section>
+{% endblock %}

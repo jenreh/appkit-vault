@@ -1,0 +1,51 @@
+"""Settings of the vault service, read from `VAULT_*` environment variables.
+
+The optional file `~/.appkit/vault-server/vault.env` holds the same variables, so
+a launchd agent needs no shell profile. The real environment wins over it.
+"""
+
+from pathlib import Path
+from typing import Any
+
+from pydantic import SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_HOME = Path("~/.appkit/vault-server")
+ENV_FILE = (DEFAULT_HOME / "vault.env").expanduser()
+
+
+class VaultSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="VAULT_",
+        env_file=ENV_FILE,
+        env_ignore_empty=True,
+        extra="ignore",
+    )
+
+    data_dir: Path = DEFAULT_HOME / "data"
+    keys_dir: Path = DEFAULT_HOME / "keys"
+    # Consumers (devcontainers, host tools) read `ca.pem` from here.
+    certs_dir: Path = Path("~/.appkit/vault-certs")
+
+    github_client_id: str | None = None
+    allowed_principals: str = ""
+    allowed_hosts: str = ""
+    initial_passphrase: SecretStr | None = None
+
+    @field_validator("github_client_id", "initial_passphrase", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: Any) -> Any:
+        return None if value == "" else value
+
+    @field_validator("data_dir", "keys_dir", "certs_dir")
+    @classmethod
+    def _expand_home(cls, value: Path) -> Path:
+        return value.expanduser()
+
+    @property
+    def database_path(self) -> Path:
+        return self.data_dir / "vault.db"
+
+    @property
+    def extra_hosts(self) -> list[str]:
+        return [h.strip().lower() for h in self.allowed_hosts.split(",") if h.strip()]

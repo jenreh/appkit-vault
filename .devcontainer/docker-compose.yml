@@ -19,23 +19,6 @@ services:
     networks:
       - appkit-vault-network
 
-  db:
-    container_name: appkit-vault-dev-db
-    image: pgvector/pgvector:0.8.7-pg18-trixie
-    restart: unless-stopped
-    volumes:
-      # PostgreSQL 18 images keep their data in a versioned subdirectory of this path.
-      - dev-postgres-data:/var/lib/postgresql
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_DB: appkit-vault-db
-      # Development only: throwaway credentials, reachable from this machine alone.
-      POSTGRES_PASSWORD: postgres
-    ports:
-      - "127.0.0.1:5434:5432"
-    networks:
-      - appkit-vault-network
-
 networks:
   appkit-vault-network:
     driver: bridge
@@ -43,5 +26,3 @@ networks:
 volumes:
   dev-state:
     name: appkit-vault-dev-state
-  dev-postgres-data:
-    name: appkit-vault-dev-postgres-data
