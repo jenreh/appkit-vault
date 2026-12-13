@@ -16,6 +16,7 @@ APPKIT_HOME = Path.home() / ".config" / "appkit"
 SERVER_HOME = APPKIT_HOME / "vault-server"
 CERTS_DIR = APPKIT_HOME / "vault-certs"
 LOG_DIR = SERVER_HOME / "logs"
+PID_FILE = SERVER_HOME / "vault.pid"
 ENV_FILE = SERVER_HOME / "vault.env"
 
 

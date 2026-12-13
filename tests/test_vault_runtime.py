@@ -1,7 +1,6 @@
 """TLS bootstrap, settings and the `appkit-vault` command line."""
 
 import ssl
-import stat
 import sys
 from pathlib import Path
 from typing import Any
@@ -9,6 +8,7 @@ from typing import Any
 import pytest
 from cryptography import x509
 from typer.testing import CliRunner
+from vault_testkit import has_mode
 
 from appkit_vault import cli
 from appkit_vault.config import VaultSettings
@@ -41,8 +41,8 @@ class TestTls:
             "host.docker.internal",
         }
         assert constraints.critical
-        assert stat.S_IMODE(files.key.stat().st_mode) == 0o400
-        assert stat.S_IMODE(files.ca.stat().st_mode) == 0o644
+        assert has_mode(files.key, 0o400)
+        assert has_mode(files.ca, 0o644)
         assert not list((tmp_path / "keys").rglob("ca.key"))
 
     def test_restart_keeps_the_ca(self, tmp_path: Path) -> None:
@@ -124,7 +124,7 @@ class TestCli:
         assert served["access_log"] is False
         assert Path(served["ssl_certfile"]).is_file()
         assert (dirs / "vault" / "keys" / "passphrase").is_file()
-        assert stat.S_IMODE((dirs / "vault" / "keys").stat().st_mode) == 0o700
+        assert has_mode(dirs / "vault" / "keys", 0o700)
 
     @pytest.mark.parametrize("host", ["0.0.0.0", "192.168.1.5", "::", "example.com"])  # noqa: S104
     def test_remote_host_refused(
@@ -153,6 +153,37 @@ class TestCli:
 
         assert result.exit_code == 0, result.output
         assert served["host"] == "0.0.0.0"  # noqa: S104
+
+    def test_serve_into_a_log_file(
+        self,
+        dirs: Path,
+        served: dict[str, Any],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        targets: list[Path] = []
+        monkeypatch.setattr(cli, "_log_to", targets.append)
+        log = dirs / "logs" / "vault.log"
+
+        result = CliRunner().invoke(
+            cli.app, ["serve", "--data-dir", str(dirs), "--log-file", str(log)]
+        )
+
+        assert result.exit_code == 0, result.output
+        assert targets == [log]
+
+    def test_log_file_takes_all_output(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(sys, "stdout", sys.stdout)
+        monkeypatch.setattr(sys, "stderr", sys.stderr)
+        log = tmp_path / "logs" / "vault.log"
+
+        cli._log_to(log)
+        sys.stderr.write("started\n")
+        sys.stdout.write("served\n")
+        sys.stdout.close()
+
+        assert log.read_text() == "started\nserved\n"
 
     def test_container_detection(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("VAULT_IN_CONTAINER", "1")

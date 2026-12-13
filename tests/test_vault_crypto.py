@@ -1,10 +1,9 @@
 """Envelope encryption, passphrase handling and what lands on disk."""
 
-import stat
 from pathlib import Path
 
 import pytest
-from vault_testkit import make_settings
+from vault_testkit import has_mode, make_settings
 
 from appkit_vault.crypto.envelope import (
     DataCipher,
@@ -74,7 +73,7 @@ class TestPassphrase:
         wrapped = database.load_wrapped_key()
 
         assert len(generated) >= 48
-        assert stat.S_IMODE(passphrase_file(tmp_path).stat().st_mode) == 0o400
+        assert has_mode(passphrase_file(tmp_path), 0o400)
         assert wrapped is not None
         with pytest.raises(DecryptionError):
             unwrap_key(wrapped, INITIAL)

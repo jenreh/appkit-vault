@@ -1,6 +1,7 @@
 """Private files: atomic writes and a lock between processes."""
 
 import os
+import sys
 import tempfile
 from collections.abc import Generator
 from contextlib import contextmanager, suppress
@@ -27,7 +28,10 @@ def write_atomic(path: Path, data: bytes, mode: int = READ_ONLY) -> None:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-        temp.chmod(mode)
+        if sys.platform != "win32":
+            # On Windows the profile folder's ACL keeps files private, and a
+            # read-only file could not be replaced.
+            temp.chmod(mode)
         temp.replace(path)
     finally:
         temp.unlink(missing_ok=True)
@@ -44,17 +48,34 @@ def fsync_dir(path: Path) -> None:
         os.close(descriptor)
 
 
+if sys.platform == "win32":
+    import msvcrt
+
+    def _lock(descriptor: int) -> None:
+        # Locks the first byte; LK_LOCK gives up with OSError after ten seconds.
+        os.lseek(descriptor, 0, os.SEEK_SET)
+        msvcrt.locking(descriptor, msvcrt.LK_LOCK, 1)
+
+    def _unlock(descriptor: int) -> None:
+        os.lseek(descriptor, 0, os.SEEK_SET)
+        msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+
+else:
+    import fcntl
+
+    def _lock(descriptor: int) -> None:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+
+    def _unlock(descriptor: int) -> None:
+        fcntl.flock(descriptor, fcntl.LOCK_UN)
+
+
 @contextmanager
 def file_lock(path: Path) -> Generator[None]:
-    """Exclusive lock while the block runs; a no-op where fcntl is missing."""
-    try:
-        import fcntl  # noqa: PLC0415
-    except ImportError:
-        yield
-        return
+    """Exclusive lock between processes while the block runs."""
     with path.open("a") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+        _lock(handle.fileno())
         try:
             yield
         finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            _unlock(handle.fileno())

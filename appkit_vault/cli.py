@@ -73,6 +73,14 @@ def _is_loopback(host: str) -> bool:
         return False
 
 
+def _log_to(path: Path) -> None:
+    """Send stdout and stderr to `path`; pythonw on Windows has neither."""
+    ensure_dir(path.parent)
+    # Open for the life of the process, line buffered so a crash loses nothing.
+    stream = path.open("a", buffering=1, encoding="utf-8")  # noqa: SIM115
+    sys.stdout = sys.stderr = stream
+
+
 @app.command()
 def serve(
     data_dir: DataDir = None,
@@ -83,10 +91,16 @@ def serve(
     log_level: Annotated[
         str, typer.Option(envvar="VAULT_LOG_LEVEL", help="Python log level.")
     ] = "INFO",
+    log_file: Annotated[
+        Path | None,
+        typer.Option(help="Append all output here, for runs without a console."),
+    ] = None,
 ) -> None:
     """Run the vault over HTTPS."""
     if not _is_loopback(host) and not _in_container():
         _fail(f"'{host}' is not a loopback address; the vault is for local use only.")
+    if log_file is not None:
+        _log_to(log_file)
     logging.basicConfig(
         level=log_level.upper(),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",

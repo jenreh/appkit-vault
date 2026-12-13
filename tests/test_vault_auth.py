@@ -312,3 +312,24 @@ class TestTokens:
 
         assert token.encode() not in stored
         assert b"gho_upstream_token" not in stored
+
+
+def test_identity_from_older_rows() -> None:
+    stored = {
+        "idp": "github",
+        "subject": "583231",
+        "login": "octocat",
+        "email": "",
+        "tenant": "",
+        "orgs": ["acme"],
+    }
+
+    identity = Identity.from_dict(stored)
+
+    assert identity.key == "github:583231"
+    assert identity.to_dict() == {
+        "idp": "github",
+        "subject": "583231",
+        "login": "octocat",
+        "email": "",
+    }

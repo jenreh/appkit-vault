@@ -109,6 +109,8 @@ id_ed25519*
 id_rsa*
 kubeconfig
 secrets.*
+# ...but a Python module of that name is source code, not a secret
+!secrets.py
 # Credential and token files
 .aws/
 # Local agent settings (may hold tokens or personal permissions)

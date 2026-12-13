@@ -1,4 +1,4 @@
-"""The macOS launchd agent and identities stored by older versions."""
+"""`appkit-vault agent`: one command, a background service per platform."""
 
 import plistlib
 import subprocess
@@ -9,7 +9,10 @@ import pytest
 from typer.testing import CliRunner
 
 from appkit_vault import agent, cli
-from appkit_vault.auth.identity import Identity
+from appkit_vault.agent import launchd
+from appkit_vault.agent.launchd import LaunchdAgent
+from appkit_vault.agent.process import BackgroundProcess
+from appkit_vault.agent.windows import ScheduledTask
 
 NOT_LOADED = 113
 
@@ -49,106 +52,139 @@ class FakeSleep:
         self.calls.append(seconds)
 
 
-def make_agent(
-    tmp_path: Path,
-    run: FakeLaunchctl,
-    platform: str = "darwin",
-    sleep: FakeSleep | None = None,
-) -> agent.Agent:
-    return agent.Agent(
+def make_launchd(
+    tmp_path: Path, run: FakeLaunchctl, sleep: FakeSleep | None = None
+) -> LaunchdAgent:
+    return LaunchdAgent(
         home=tmp_path,
         log_dir=tmp_path / "logs",
         run=run,
         sleep=sleep or FakeSleep(),
-        platform=platform,
         uid=501,
     )
 
 
-def test_install_writes_plist_and_bootstraps(tmp_path: Path) -> None:
-    run = FakeLaunchctl()
+class TestLaunchd:
+    def test_install_writes_plist_and_bootstraps(self, tmp_path: Path) -> None:
+        run = FakeLaunchctl()
 
-    path = make_agent(tmp_path, run).install("/opt/vault/bin/python")
+        where = make_launchd(tmp_path, run).install("/opt/vault/bin/python")
 
-    plist = plistlib.loads(path.read_bytes())
-    assert path == tmp_path / "Library/LaunchAgents/de.rehpoehler.appkit-vault.plist"
-    assert plist["ProgramArguments"] == [
-        "/opt/vault/bin/python",
-        "-m",
-        "appkit_vault",
-        "serve",
-    ]
-    assert plist["KeepAlive"] is True
-    assert (tmp_path / "logs").is_dir()
-    assert run.calls[-1] == ["launchctl", "bootstrap", "gui/501", str(path)]
+        path = launchd.plist_path(tmp_path)
+        plist = plistlib.loads(path.read_bytes())
+        assert where == str(path)
+        assert (
+            path == tmp_path / "Library/LaunchAgents/de.rehpoehler.appkit-vault.plist"
+        )
+        assert plist["ProgramArguments"] == [
+            "/opt/vault/bin/python",
+            "-m",
+            "appkit_vault",
+            "serve",
+        ]
+        assert plist["KeepAlive"] is True
+        assert (tmp_path / "logs").is_dir()
+        assert run.calls[-1] == ["launchctl", "bootstrap", "gui/501", str(path)]
+
+    def test_install_waits_until_the_old_agent_is_unloaded(
+        self, tmp_path: Path
+    ) -> None:
+        run = FakeLaunchctl(unload_polls=3)
+        sleep = FakeSleep()
+
+        make_launchd(tmp_path, run, sleep).install("python")
+
+        assert len(sleep.calls) == 3
+        assert run.calls[-1][:2] == ["launchctl", "bootstrap"]
+
+    def test_install_stops_waiting_after_the_timeout(self, tmp_path: Path) -> None:
+        sleep = FakeSleep()
+
+        make_launchd(tmp_path, FakeLaunchctl(unload_polls=10_000), sleep).install("py")
+
+        assert len(sleep.calls) == launchd.UNLOAD_POLLS
+
+    def test_install_reports_launchctl_errors(self, tmp_path: Path) -> None:
+        with pytest.raises(RuntimeError, match="denied"):
+            make_launchd(tmp_path, FakeLaunchctl(returncode=5)).install("python")
+
+    def test_uninstall(self, tmp_path: Path) -> None:
+        run = FakeLaunchctl()
+        vault_agent = make_launchd(tmp_path, run)
+        vault_agent.install("python")
+
+        assert vault_agent.uninstall() is True
+        assert vault_agent.uninstall() is False
+        assert not launchd.plist_path(tmp_path).exists()
+        assert [
+            "launchctl",
+            "bootout",
+            "gui/501/de.rehpoehler.appkit-vault",
+        ] in run.calls
+
+    def test_status(self, tmp_path: Path) -> None:
+        assert make_launchd(tmp_path, FakeLaunchctl()).is_running() is True
+        assert make_launchd(tmp_path, FakeLaunchctl(NOT_LOADED)).is_running() is False
 
 
-def test_install_waits_until_the_old_agent_is_unloaded(tmp_path: Path) -> None:
-    run = FakeLaunchctl(unload_polls=3)
-    sleep = FakeSleep()
+class TestChoice:
+    @pytest.mark.parametrize(
+        ("platform", "kind"),
+        [
+            ("darwin", LaunchdAgent),
+            ("win32", ScheduledTask),
+            ("linux", BackgroundProcess),
+        ],
+    )
+    def test_one_service_per_platform(self, platform: str, kind: type) -> None:
+        assert isinstance(agent.service_for(platform), kind)
 
-    make_agent(tmp_path, run, sleep=sleep).install("python")
-
-    assert len(sleep.calls) == 3
-    assert run.calls[-1][:2] == ["launchctl", "bootstrap"]
-
-
-def test_install_stops_waiting_after_the_timeout(tmp_path: Path) -> None:
-    sleep = FakeSleep()
-
-    make_agent(tmp_path, FakeLaunchctl(unload_polls=10_000), sleep=sleep).install("py")
-
-    assert len(sleep.calls) == agent.UNLOAD_POLLS
-
-
-def test_install_reports_launchctl_errors(tmp_path: Path) -> None:
-    with pytest.raises(RuntimeError, match="denied"):
-        make_agent(tmp_path, FakeLaunchctl(returncode=5)).install("python")
+    def test_other_platforms_are_refused(self) -> None:
+        with pytest.raises(RuntimeError, match="appkit-vault serve"):
+            agent.service_for("freebsd")
 
 
-def test_uninstall(tmp_path: Path) -> None:
-    run = FakeLaunchctl()
-    vault_agent = make_agent(tmp_path, run)
-    vault_agent.install("python")
+class FakeService:
+    def __init__(self, *, running: bool = True, error: str = "") -> None:
+        self.running = running
+        self.error = error
+        self.log_file = Path("/logs/vault.log")
 
-    assert vault_agent.uninstall() is True
-    assert vault_agent.uninstall() is False
-    assert not agent.plist_path(tmp_path).exists()
-    assert ["launchctl", "bootout", "gui/501/de.rehpoehler.appkit-vault"] in run.calls
+    def install(self, python: str) -> str:
+        self._fail()
+        return f"service for {python}"
 
+    def uninstall(self) -> bool:
+        self._fail()
+        return False
 
-def test_status(tmp_path: Path) -> None:
-    assert make_agent(tmp_path, FakeLaunchctl()).is_loaded() is True
-    assert make_agent(tmp_path, FakeLaunchctl(NOT_LOADED)).is_loaded() is False
+    def is_running(self) -> bool:
+        self._fail()
+        return self.running
 
-
-def test_macos_only(tmp_path: Path) -> None:
-    linux = make_agent(tmp_path, FakeLaunchctl(), platform="linux")
-
-    with pytest.raises(RuntimeError, match="macOS"):
-        linux.install("python")
+    def _fail(self) -> None:
+        if self.error:
+            raise RuntimeError(self.error)
 
 
 @pytest.mark.parametrize(
-    ("command", "returncode", "exit_code", "text"),
+    ("command", "service", "exit_code", "text"),
     [
-        ("install", 0, 0, "Installed"),
-        ("install", 5, 1, "launchctl bootstrap failed"),
-        ("uninstall", 0, 0, "No agent was installed"),
-        ("status", 0, 0, "loaded"),
-        ("status", 113, 1, "not loaded"),
+        ("install", FakeService(), 0, "Installed service for"),
+        ("install", FakeService(error="schtasks failed"), 1, "schtasks failed"),
+        ("uninstall", FakeService(), 0, "No agent was installed"),
+        ("status", FakeService(), 0, "running"),
+        ("status", FakeService(running=False), 1, "not running"),
     ],
 )
 def test_cli(
-    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     command: str,
-    returncode: int,
+    service: FakeService,
     exit_code: int,
     text: str,
 ) -> None:
-    run = FakeLaunchctl(returncode)
-    monkeypatch.setattr(agent, "_agent", lambda: make_agent(tmp_path, run))
+    monkeypatch.setattr(agent, "service_for", lambda: service)
 
     result = CliRunner().invoke(cli.app, ["agent", command])
 
@@ -156,32 +192,10 @@ def test_cli(
     assert text in result.output
 
 
-def test_cli_off_macos(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    linux = make_agent(tmp_path, FakeLaunchctl(), platform="linux")
-    monkeypatch.setattr(agent, "_agent", lambda: linux)
+def test_cli_on_an_unsupported_platform(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(agent.sys, "platform", "freebsd")
 
     for command in ("install", "uninstall", "status"):
         result = CliRunner().invoke(cli.app, ["agent", command])
         assert result.exit_code == 1
-        assert "macOS" in result.output
-
-
-def test_identity_from_older_rows() -> None:
-    stored = {
-        "idp": "github",
-        "subject": "583231",
-        "login": "octocat",
-        "email": "",
-        "tenant": "",
-        "orgs": ["acme"],
-    }
-
-    identity = Identity.from_dict(stored)
-
-    assert identity.key == "github:583231"
-    assert identity.to_dict() == {
-        "idp": "github",
-        "subject": "583231",
-        "login": "octocat",
-        "email": "",
-    }
+        assert "appkit-vault serve" in result.output

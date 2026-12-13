@@ -1,5 +1,7 @@
 """Shared helpers: a fake GitHub, a fake clock and login shortcuts."""
 
+import stat
+import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
@@ -120,3 +122,8 @@ class Vault:
 
     def auth_header(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.login()['access_token']}"}
+
+
+def has_mode(path: Path, mode: int) -> bool:
+    """POSIX permission bits; on Windows the profile's ACL keeps files private."""
+    return sys.platform == "win32" or stat.S_IMODE(path.stat().st_mode) == mode
