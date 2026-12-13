@@ -1,6 +1,6 @@
 [project]
 name = "appkit-vault"
-version = "1.0.0"
+version = "0.0.0"
 description = "Local, Azure Key Vault compatible secret store for development"
 readme = "README.md"
 requires-python = ">=3.14"
