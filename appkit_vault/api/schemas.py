@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
 
-from appkit_vault.storage.secrets import SecretProperties, SecretRecord
+from appkit_vault.storage.secrets import PropertyChanges, SecretProperties, SecretRecord
 
 RECOVERY_LEVEL = "Recoverable+Purgeable"
 RECOVERABLE_DAYS = 90
@@ -25,7 +25,7 @@ class UpdateBody(BaseModel):
     attributes: Attributes | None = None
     tags: dict[StrictStr, StrictStr] | None = None
 
-    def changes(self) -> dict[str, Any]:
+    def changes(self) -> PropertyChanges:
         """Only the properties the request names."""
         changes: dict[str, Any] = {
             key: getattr(self, key)
@@ -36,14 +36,14 @@ class UpdateBody(BaseModel):
             changes |= self.attributes.model_dump(exclude_unset=True)
         if changes.get("enabled", True) is None:
             del changes["enabled"]
-        return changes
+        return PropertyChanges(**changes)
 
 
 class SetBody(UpdateBody):
     value: StrictStr
 
     def properties(self) -> SecretProperties:
-        return SecretProperties(**self.changes())
+        return self.changes().apply(SecretProperties())
 
 
 def _compact(data: dict[str, Any]) -> dict[str, Any]:

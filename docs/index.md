@@ -40,6 +40,15 @@ If it is empty, only the owner may sign in. The owner is the first account that
 ever signed in, also when a list was set at that time, so losing the variable
 does not open the vault to other accounts.
 
+Each listed name is tied to the GitHub account that signs in with it first.
+GitHub gives renamed and deleted names to new accounts; such an account is
+refused even though its name is on the list.
+
+On macOS the vault keeps its passphrase in your login keychain (item
+`appkit-vault`). Set `VAULT_PASSPHRASE_STORE=file` to keep it in the keys folder
+instead, as on Linux and in containers. A passphrase file from an older version
+moves into the keychain on the next start.
+
 Start it in a terminal:
 
 ```bash
@@ -58,7 +67,7 @@ the agent. Its log is `~/.config/appkit/vault-server/logs/vault.log`.
 | Folder | Holds |
 |---|---|
 | `~/.config/appkit/vault-server/data` | Encrypted secrets, owner, token hashes |
-| `~/.config/appkit/vault-server/keys` | Passphrase, token signing key, TLS key |
+| `~/.config/appkit/vault-server/keys` | Token signing key, TLS key (and the passphrase outside macOS) |
 | `~/.config/appkit/vault-certs` | `ca.pem`, the public CA certificate for clients |
 
 `appkit-vault serve --data-dir <folder>` keeps all three below another folder.
@@ -140,13 +149,14 @@ docker run -d --name appkit-vault -p 127.0.0.1:8443:8443 \
 ## What it protects and what it does not
 
 Each value is encrypted with AES-256-GCM. The data key is wrapped with a random
-passphrase that the vault generates on the first start, keeps in the keys folder
-and never shows. `appkit-vault rotate-key` replaces it.
+passphrase that the vault generates on the first start and never shows. On macOS
+it lives in the login keychain, elsewhere in the keys folder.
+`appkit-vault rotate-key` replaces it.
 
 | Situation | Result |
 |---|---|
-| Someone gets the data folder (backup, copy) | Values cannot be decrypted |
-| Someone gets the data **and** the keys folder | Everything can be read |
+| Someone gets a copy of `~/.config/appkit` (backup, sync) on macOS | Values cannot be decrypted: the passphrase is in the keychain |
+| Someone gets the data **and** the passphrase | Everything can be read |
 | A program runs as your user | It can use your cached login and read every secret |
 | Another machine on the network | No access: the vault listens on `127.0.0.1` |
 | A web page you visit | Blocked by the `Host` and `Origin` checks |
@@ -155,6 +165,7 @@ and never shows. `appkit-vault rotate-key` replaces it.
 - Every allowed account can read and write every secret. There are no roles.
 - Removing an entry from `VAULT_ALLOWED_PRINCIPALS` and restarting the vault ends
   that account's logins.
+- `serve --host` accepts a non-loopback address only inside a Linux container.
 
 ## Reset
 
@@ -162,6 +173,13 @@ This deletes every stored secret. Stop the vault first.
 
 ```bash
 appkit-vault agent uninstall
+```
+
+On macOS remove the passphrase from the keychain first; it is found through the
+vault id in the database:
+
+```bash
+security delete-generic-password -s appkit-vault -a "$(sqlite3 ~/.config/appkit/vault-server/data/vault.db "select value from vault_meta where key='vault_id'")/current"
 ```
 
 ```bash

@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, Response
 from appkit_vault.auth.providers import DEVICE_GRANT, DeniedError, LoginError
 from appkit_vault.auth.tokens import InvalidTokenError, TokenPair
 from appkit_vault.context import Services, services
-from appkit_vault.http import Form
+from appkit_vault.http import Form, bearer_token
 
 router = APIRouter(prefix="/auth")
 Vault = Annotated[Services, Depends(services)]
@@ -49,7 +49,7 @@ def start_device(vault: Vault, form: Form) -> Response:
             "device_code": flow.id,
             "user_code": flow.user_code,
             "verification_uri": flow.verification_uri,
-            "expires_in": 900,
+            "expires_in": flow.lifetime,
             "interval": max(flow.interval, 1),
         }
     )
@@ -82,11 +82,11 @@ def revoke(vault: Vault, form: Form) -> dict[str, str]:
 
 @router.get("/whoami")
 def whoami(request: Request, vault: Vault) -> Response:
-    scheme, _, value = request.headers.get("authorization", "").partition(" ")
+    token = bearer_token(request)
     try:
-        if scheme.lower() != "bearer":
+        if not token:
             raise InvalidTokenError("Not logged in.")
-        identity = vault.tokens.verify(value)
+        identity = vault.tokens.verify(token)
     except InvalidTokenError as exc:
         return oauth_error("invalid_token", str(exc), 401)
     return JSONResponse({"principal": identity.principal, "email": identity.email})

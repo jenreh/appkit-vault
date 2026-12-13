@@ -9,8 +9,8 @@ from appkit_vault.api import schemas
 from appkit_vault.api.errors import KeyVaultError, bad_parameter
 from appkit_vault.auth.tokens import AUDIENCE, InvalidTokenError
 from appkit_vault.context import Services, services
-from appkit_vault.http import Body
-from appkit_vault.storage.secrets import SecretRecord, validate_name
+from appkit_vault.http import Body, bearer_token
+from appkit_vault.storage.secrets import SecretRecord
 
 # The specification names 7.4 and 7.5; newer versions are what current SDKs
 # send by default and do not differ for this subset.
@@ -27,10 +27,9 @@ def base_url(request: Request) -> str:
 def require_token(
     request: Request, vault: Annotated[Services, Depends(services)]
 ) -> None:
-    scheme, _, value = request.headers.get("authorization", "").partition(" ")
-    if scheme.lower() == "bearer" and value:
+    if token := bearer_token(request):
         try:
-            vault.tokens.verify(value)
+            vault.tokens.verify(token)
         except InvalidTokenError:
             pass
         else:
@@ -98,7 +97,7 @@ def list_secrets(request: Request, vault: Vault, base: Base) -> dict[str, Any]:
 def list_versions(
     name: str, request: Request, vault: Vault, base: Base
 ) -> dict[str, Any]:
-    records = vault.secrets.list_versions(validate_name(name))
+    records = vault.secrets.list_versions(name)
     return _page(request, [schemas.item(r, base, versioned=True) for r in records])
 
 
@@ -116,7 +115,7 @@ def set_secret(name: str, body: Body, vault: Vault, base: Base) -> dict[str, Any
 def get_secret(
     name: str, vault: Vault, base: Base, version: str = ""
 ) -> dict[str, Any]:
-    record = vault.secrets.get(validate_name(name), version or None)
+    record = vault.secrets.get(name, version or None)
     return schemas.bundle(record, base)
 
 
@@ -126,13 +125,13 @@ def update_secret(
     name: str, body: Body, vault: Vault, base: Base, version: str = ""
 ) -> dict[str, Any]:
     changes = _parse(schemas.UpdateBody, body).changes()
-    record = vault.secrets.update(validate_name(name), version or None, changes)
+    record = vault.secrets.update(name, version or None, changes)
     return schemas.bundle(record, base)
 
 
 @router.delete("/secrets/{name}")
 def delete_secret(name: str, vault: Vault, base: Base) -> dict[str, Any]:
-    return schemas.deleted(vault.secrets.delete(validate_name(name)), base)
+    return schemas.deleted(vault.secrets.delete(name), base)
 
 
 @router.get("/deletedsecrets")
@@ -143,15 +142,15 @@ def list_deleted(request: Request, vault: Vault, base: Base) -> dict[str, Any]:
 
 @router.get("/deletedsecrets/{name}")
 def get_deleted(name: str, vault: Vault, base: Base) -> dict[str, Any]:
-    return schemas.deleted(vault.secrets.get_deleted(validate_name(name)), base)
+    return schemas.deleted(vault.secrets.get_deleted(name), base)
 
 
 @router.delete("/deletedsecrets/{name}", status_code=204)
 def purge(name: str, vault: Vault) -> Response:
-    vault.secrets.purge(validate_name(name))
+    vault.secrets.purge(name)
     return Response(status_code=204)
 
 
 @router.post("/deletedsecrets/{name}/recover")
 def recover(name: str, vault: Vault, base: Base) -> dict[str, Any]:
-    return schemas.bundle(vault.secrets.recover(validate_name(name)), base)
+    return schemas.bundle(vault.secrets.recover(name), base)

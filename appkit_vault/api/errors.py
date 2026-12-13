@@ -1,11 +1,9 @@
 """The Key Vault error envelope; the SDK maps exceptions from status and code."""
 
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse
 
 from appkit_vault.http import BodyTooLargeError
 from appkit_vault.storage import secrets
-from appkit_vault.ui.pages import render
 
 
 class KeyVaultError(Exception):
@@ -38,7 +36,8 @@ def bad_parameter(message: str) -> KeyVaultError:
     return KeyVaultError(400, "BadParameter", message)
 
 
-def _translate(exc: Exception) -> KeyVaultError:
+def translate(exc: Exception) -> KeyVaultError:
+    """Status, code and message of an error, for the API and the web interface."""
     match exc:
         case KeyVaultError():
             return exc
@@ -48,6 +47,8 @@ def _translate(exc: Exception) -> KeyVaultError:
             return KeyVaultError(
                 409, "Conflict", str(exc), inner="ObjectIsDeletedButRecoverable"
             )
+        case secrets.AlreadyExistsError():
+            return KeyVaultError(409, "Conflict", str(exc))
         case secrets.DisabledError():
             return KeyVaultError(403, "Forbidden", str(exc), inner="SecretDisabled")
         case BodyTooLargeError():
@@ -55,12 +56,5 @@ def _translate(exc: Exception) -> KeyVaultError:
     return bad_parameter(str(exc))
 
 
-def register_error_handlers(app: FastAPI) -> None:
-    async def handle(request: Request, exc: Exception) -> Response:
-        error = _translate(exc)
-        if request.url.path.startswith("/ui"):
-            return render(request, "message.html", error.status, message=error.message)
-        return error.response()
-
-    for kind in (KeyVaultError, secrets.SecretError, BodyTooLargeError):
-        app.add_exception_handler(kind, handle)
+# What `translate` understands; the app registers one handler for all of them.
+HANDLED_ERRORS = (KeyVaultError, secrets.SecretError, BodyTooLargeError)

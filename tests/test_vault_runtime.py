@@ -2,6 +2,7 @@
 
 import ssl
 import stat
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -80,6 +81,14 @@ class TestSettings:
             settings.data_dir == Path("~/.config/appkit/vault-server/data").expanduser()
         )
 
+    def test_passphrase_store_defaults_to_the_keychain_on_macos(
+        self, dirs: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("VAULT_PASSPHRASE_STORE")
+        expected = "keychain" if sys.platform == "darwin" else "file"
+
+        assert VaultSettings().passphrase_store == expected
+
     def test_env_file(self, dirs: Path) -> None:
         env_file = dirs / "vault.env"
         env_file.write_text("VAULT_ALLOWED_PRINCIPALS=github:octocat\n")
@@ -148,7 +157,13 @@ class TestCli:
     def test_container_detection(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("VAULT_IN_CONTAINER", "1")
 
-        assert cli._in_container()
+        assert cli._in_container("linux")
+
+    def test_no_container_outside_linux(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # Containers run Linux: on a Mac no variable may open a network bind.
+        monkeypatch.setenv("VAULT_IN_CONTAINER", "1")
+
+        assert not cli._in_container("darwin")
 
     def test_serve_without_provider(
         self,

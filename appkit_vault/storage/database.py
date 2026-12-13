@@ -1,5 +1,6 @@
 """SQLite engine and the few rows that are not secrets."""
 
+import logging
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -11,6 +12,8 @@ from sqlalchemy.orm import Session
 from appkit_vault.crypto.envelope import WrappedKey
 from appkit_vault.files import ensure_dir
 from appkit_vault.storage.models import Base, MetaRow
+
+logger = logging.getLogger(__name__)
 
 _DATA_KEY = "data_key"
 
@@ -65,6 +68,16 @@ class Database:
         with self.session() as session:
             row = session.get(MetaRow, key)
             return row.value if row else None
+
+    def claim_meta(self, key: str, value: str) -> str:
+        """Store `value` unless `key` already has one; returns the stored value."""
+        with self.session() as session:
+            row = session.get(MetaRow, key)
+            if row is not None:
+                return row.value
+            session.add(MetaRow(key=key, value=value))
+            logger.info("Recorded %s", key)
+            return value
 
     def set_meta(self, key: str, value: str) -> None:
         with self.session() as session:

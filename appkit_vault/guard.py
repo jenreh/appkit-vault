@@ -9,18 +9,10 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from appkit_vault.hosts import LOCAL_NAMES, host_header_form
+
 logger = logging.getLogger(__name__)
 
-# The container names reach a vault on the host (Apple Container, Docker Desktop).
-LOCAL_HOSTS = frozenset(
-    {
-        "localhost",
-        "127.0.0.1",
-        "[::1]",
-        "host.container.internal",
-        "host.docker.internal",
-    }
-)
 _PRIVATE_NETWORKS = tuple(
     ipaddress.ip_network(network)
     for network in (
@@ -69,7 +61,9 @@ class LocalOnlyGuard:
 
     def __init__(self, app: ASGIApp, extra_hosts: Iterable[str] = ()) -> None:
         self._app = app
-        self._hosts = LOCAL_HOSTS | frozenset(extra_hosts)
+        self._hosts = frozenset(
+            host_header_form(name) for name in (*LOCAL_NAMES, *extra_hosts)
+        )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":

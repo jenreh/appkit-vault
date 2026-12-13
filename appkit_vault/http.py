@@ -30,5 +30,11 @@ async def read_form(request: Request) -> dict[str, str]:
     return dict(parse_qsl(body.decode(errors="replace"), keep_blank_values=True))
 
 
+def bearer_token(request: Request) -> str:
+    """The token of an `Authorization: Bearer` header, or an empty string."""
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    return token.strip() if scheme.lower() == "bearer" else ""
+
+
 Body = Annotated[bytes, Depends(read_body)]
 Form = Annotated[dict[str, str], Depends(read_form)]

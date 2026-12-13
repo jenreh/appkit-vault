@@ -113,6 +113,7 @@ def test_device_flow_login(vault: Vault) -> None:
     done = vault.client.get(poll_url)
 
     assert "WDJB-MJHT" in page.text
+    assert "only if you started" in page.text
     assert "https://github.com/login/device" in page.text
     assert waiting.status_code == 200
     assert "HX-Redirect" not in waiting.headers

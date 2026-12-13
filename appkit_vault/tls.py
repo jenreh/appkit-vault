@@ -17,16 +17,10 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 from appkit_vault.files import PUBLIC_DIR, ensure_dir, write_atomic
+from appkit_vault.hosts import LOCAL_NAMES
 
 logger = logging.getLogger(__name__)
 
-LOCAL_NAMES = (
-    "localhost",
-    "127.0.0.1",
-    "::1",
-    "host.container.internal",
-    "host.docker.internal",
-)
 # macOS rejects server certificates that are valid for longer than 825 days.
 LIFETIME = timedelta(days=825)
 RENEW_BEFORE = timedelta(days=30)

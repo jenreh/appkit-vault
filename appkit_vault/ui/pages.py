@@ -78,6 +78,10 @@ def require_csrf(request: Request, session: Session, form: Form) -> dict[str, st
 CheckedForm = Annotated[dict[str, str], Depends(require_csrf)]
 
 
+def error_page(request: Request, status_code: int, message: str) -> Response:
+    return render(request, "message.html", status_code, message=message)
+
+
 def register_ui_handlers(app: FastAPI) -> None:
     async def to_login(request: Request, _exc: Exception) -> Response:
         if "hx-request" in request.headers:

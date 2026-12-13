@@ -35,6 +35,7 @@ class FakeIdp:
         self.login = "octocat"
         self.user_id = 583231
         self.email = "octocat@example.com"
+        self.expires_in = 900
         self.poll_errors: list[str] = []
         self.down = False
         self.requests: list[tuple[str, dict[str, str]]] = []
@@ -54,7 +55,7 @@ class FakeIdp:
                     "device_code": GITHUB_DEVICE_CODE,
                     "user_code": "WDJB-MJHT",
                     "verification_uri": "https://github.com/login/device",
-                    "expires_in": 900,
+                    "expires_in": self.expires_in,
                     "interval": 5,
                 },
             )

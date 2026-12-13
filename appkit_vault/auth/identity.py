@@ -1,13 +1,7 @@
 """Who logged in, and who may."""
 
-import logging
 from dataclasses import asdict, dataclass, fields
-from typing import Any
-
-from appkit_vault.storage.database import Database
-from appkit_vault.storage.models import MetaRow
-
-logger = logging.getLogger(__name__)
+from typing import Any, Protocol
 
 _OWNER = "owner"
 _KIND = "github"
@@ -66,12 +60,28 @@ class Allowlist:
         return identity.idp == _KIND and identity.login.lower() in self._logins
 
 
-class AccessPolicy:
-    """The allowlist, or without one the first account that ever logged in."""
+class ClaimStore(Protocol):
+    """Values that are written once and then never change."""
 
-    def __init__(self, allowlist: Allowlist, database: Database) -> None:
+    def get_meta(self, key: str) -> str | None: ...
+
+    def claim_meta(self, key: str, value: str) -> str: ...
+
+
+def _account_key(identity: Identity) -> str:
+    return f"account:{identity.idp}:{identity.login.lower()}"
+
+
+class AccessPolicy:
+    """The allowlist, or without one the first account that ever logged in.
+
+    Allowlisted names are pinned to the account that used them first: GitHub
+    frees renamed and deleted names, and a new holder must not inherit access.
+    """
+
+    def __init__(self, allowlist: Allowlist, claims: ClaimStore) -> None:
         self._allowlist = allowlist
-        self._database = database
+        self._claims = claims
 
     def admit(self, identity: Identity) -> bool:
         """Decide a login; the first one admitted becomes the owner.
@@ -79,25 +89,19 @@ class AccessPolicy:
         The owner is recorded with an allowlist too, so that losing the list
         (an unset variable) does not let the next account claim the secrets.
         """
-        if self._allowlist:
-            if not self._allowlist.matches(identity):
-                return False
-            self._claim(identity)
-            return True
-        return self._claim(identity) == identity.key
-
-    def _claim(self, identity: Identity) -> str:
-        """Record the owner if there is none yet; returns the owner's key."""
-        with self._database.session() as session:
-            owner = session.get(MetaRow, _OWNER)
-            if owner is None:
-                session.add(MetaRow(key=_OWNER, value=identity.key))
-                logger.info("First login, vault owner is now %s", identity.principal)
-                return identity.key
-            return owner.value
+        if not self._allowlist:
+            return self._claim(_OWNER, identity)
+        if not self._allowlist.matches(identity):
+            return False
+        self._claim(_OWNER, identity)
+        return self._claim(_account_key(identity), identity)
 
     def is_allowed(self, identity: Identity) -> bool:
         """Whether an earlier login is still valid."""
-        if self._allowlist:
-            return self._allowlist.matches(identity)
-        return self._database.get_meta(_OWNER) == identity.key
+        if not self._allowlist:
+            return self._claims.get_meta(_OWNER) == identity.key
+        pinned = self._claims.get_meta(_account_key(identity))
+        return self._allowlist.matches(identity) and pinned == identity.key
+
+    def _claim(self, key: str, identity: Identity) -> bool:
+        return self._claims.claim_meta(key, identity.key) == identity.key

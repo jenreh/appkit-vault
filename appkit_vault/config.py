@@ -4,8 +4,9 @@ The optional file `ENV_FILE` holds the same variables, so a launchd agent needs 
 shell profile. The real environment wins over it.
 """
 
+import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,6 +36,10 @@ class VaultSettings(BaseSettings):
     allowed_principals: str = ""
     allowed_hosts: str = ""
     initial_passphrase: SecretStr | None = None
+    # Where the generated passphrase lives; files are for Linux and containers.
+    passphrase_store: Literal["keychain", "file"] = (
+        "keychain" if sys.platform == "darwin" else "file"
+    )
 
     @field_validator("github_client_id", "initial_passphrase", mode="before")
     @classmethod

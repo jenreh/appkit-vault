@@ -4,6 +4,7 @@ import ipaddress
 import logging
 import os
 import ssl
+import sys
 from pathlib import Path
 from typing import Annotated, NoReturn
 
@@ -13,8 +14,8 @@ import uvicorn
 
 from appkit_vault import agent
 from appkit_vault.config import VaultSettings
-from appkit_vault.crypto.keyring import Keyring, KeyringError
-from appkit_vault.factory import create_app
+from appkit_vault.crypto.keyring import KeyringError
+from appkit_vault.factory import create_app, open_keyring
 from appkit_vault.files import ensure_dir
 from appkit_vault.storage.database import Database
 from appkit_vault.tls import ensure_tls
@@ -52,8 +53,15 @@ def _settings(data_dir: Path | None) -> VaultSettings:
     )
 
 
-def _in_container() -> bool:
-    return os.environ.get("VAULT_IN_CONTAINER") == "1" or Path("/.dockerenv").exists()
+CONTAINER_MARKERS = (Path("/.dockerenv"), Path("/run/.containerenv"))
+
+
+def _in_container(platform: str = sys.platform) -> bool:
+    """Containers run Linux, so on a Mac nothing can open a network bind."""
+    if platform != "linux":
+        return False
+    marked = any(marker.exists() for marker in CONTAINER_MARKERS)
+    return marked or os.environ.get("VAULT_IN_CONTAINER") == "1"
 
 
 def _is_loopback(host: str) -> bool:
@@ -111,7 +119,7 @@ def rotate_key(data_dir: DataDir = None) -> None:
         settings = _settings(data_dir)
         if not settings.database_path.is_file():
             _fail(f"No secret store in {settings.data_dir}.")
-        Keyring(settings.keys_dir, Database(settings.database_path)).rotate()
+        open_keyring(settings, Database(settings.database_path)).rotate()
     except (ValueError, KeyringError, OSError) as exc:
         _fail(str(exc))
     typer.echo("Passphrase rotated.")

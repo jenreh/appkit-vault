@@ -44,6 +44,14 @@ def test_extra_allowed_host(tmp_path: Path) -> None:
     assert response.status_code == 200
 
 
+def test_extra_ipv6_host_matches_its_host_header(tmp_path: Path) -> None:
+    vault = Vault(tmp_path, allowed_hosts="fd00::1")
+
+    response = vault.client.get("/healthz", headers={"Host": "[fd00::1]:8443"})
+
+    assert response.status_code == 200
+
+
 @pytest.mark.parametrize(
     "address",
     [

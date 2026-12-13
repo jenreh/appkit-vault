@@ -1,9 +1,8 @@
 """Turn submitted form fields into secret properties."""
 
 from datetime import UTC, datetime
-from typing import Any
 
-from appkit_vault.storage.secrets import InvalidSecretError
+from appkit_vault.storage.secrets import InvalidSecretError, SecretProperties
 
 
 def parse_date(value: str) -> int | None:
@@ -30,11 +29,18 @@ def parse_tags(value: str) -> dict[str, str] | None:
     return tags or None
 
 
-def properties_from(form: dict[str, str]) -> dict[str, Any]:
-    return {
-        "content_type": form.get("content_type", "").strip() or None,
-        "enabled": form.get("enabled") == "on",
-        "nbf": parse_date(form.get("activates", "")),
-        "exp": parse_date(form.get("expires", "")),
-        "tags": parse_tags(form.get("tags", "")),
-    }
+def properties_from(form: dict[str, str]) -> SecretProperties:
+    return SecretProperties(
+        content_type=form.get("content_type", "").strip() or None,
+        enabled=form.get("enabled") == "on",
+        nbf=parse_date(form.get("activates", "")),
+        exp=parse_date(form.get("expires", "")),
+        tags=parse_tags(form.get("tags", "")),
+    )
+
+
+def value_from(form: dict[str, str]) -> str:
+    value = form.get("value", "")
+    if not value:
+        raise InvalidSecretError("The value must not be empty.")
+    return value

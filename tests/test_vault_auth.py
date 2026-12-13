@@ -7,6 +7,9 @@ import jwt
 import pytest
 from vault_testkit import DEVICE_GRANT, Vault
 
+from appkit_vault.auth.identity import AccessPolicy, Allowlist, Identity
+from appkit_vault.storage.database import Database
+
 
 def secrets_status(vault: Vault, token: str) -> int:
     return vault.client.get(
@@ -112,6 +115,18 @@ class TestDeviceFlow:
         assert response.json()["error"] == "unsupported_grant_type"
 
 
+class TestDeviceLifetime:
+    def test_reports_the_lifetime_github_granted(self, vault: Vault) -> None:
+        vault.idp.expires_in = 600
+
+        assert vault.start_device()["expires_in"] == 600
+
+    def test_never_longer_than_the_vault_allows(self, vault: Vault) -> None:
+        vault.idp.expires_in = 3600
+
+        assert vault.start_device()["expires_in"] == 900
+
+
 class TestAllowlist:
     def test_allowed(self, tmp_path: Path) -> None:
         vault = Vault(tmp_path, allowed_principals="github:OctoCat")
@@ -162,6 +177,43 @@ class TestAllowlist:
         Vault(tmp_path, allowed_principals="github:octocat").login()
 
         assert "access_token" in Vault(tmp_path).login()
+
+    def test_freed_login_cannot_be_taken_over(self, tmp_path: Path) -> None:
+        vault = Vault(tmp_path, allowed_principals="github:octocat")
+        vault.login()
+
+        # GitHub frees a renamed or deleted name; a new account registers it.
+        vault.idp.user_id = 999999
+        squatter = vault.poll(vault.start_device()["device_code"])
+
+        assert squatter.status_code == 403
+        assert "not allowed" in squatter.json()["error_description"]
+
+    def test_pinned_account_keeps_working(self, tmp_path: Path) -> None:
+        Vault(tmp_path, allowed_principals="github:octocat").login()
+
+        again = Vault(tmp_path, allowed_principals="github:octocat")
+
+        assert "access_token" in again.login()
+
+    def test_each_allowed_name_has_its_own_account(self, tmp_path: Path) -> None:
+        vault = Vault(tmp_path, allowed_principals="github:octocat,github:hubot")
+        vault.login()
+
+        vault.idp.login, vault.idp.user_id = "hubot", 1
+
+        assert "access_token" in vault.login()
+
+    def test_another_account_under_a_pinned_name_is_not_allowed(
+        self, tmp_path: Path
+    ) -> None:
+        policy = AccessPolicy(
+            Allowlist.parse("github:octocat"), Database(tmp_path / "v.db")
+        )
+
+        assert policy.admit(Identity("github", "583231", "octocat")) is True
+        assert policy.is_allowed(Identity("github", "583231", "octocat")) is True
+        assert policy.is_allowed(Identity("github", "999999", "octocat")) is False
 
     @pytest.mark.parametrize(
         "principal", ["google:me", "microsoft:ada@contoso.com", "github-org:acme"]

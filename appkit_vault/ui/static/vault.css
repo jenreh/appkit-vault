@@ -299,3 +299,5 @@ button:active, .button:active { transform: translateY(1px); }
   .search { margin-left: 0; width: 100%; }
   .search input[type="search"] { width: 100%; }
 }
+
+.hint { color: var(--dimmed); font-size: 0.875rem; }

@@ -2,14 +2,15 @@
 
 import secrets
 import time
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 
 import httpx2
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 
-from appkit_vault.api.errors import register_error_handlers
+from appkit_vault.api.errors import HANDLED_ERRORS, translate
 from appkit_vault.api.routes import router as api_router
 from appkit_vault.auth.flows import LoginService
 from appkit_vault.auth.identity import AccessPolicy, Allowlist
@@ -20,11 +21,12 @@ from appkit_vault.auth.tokens import TokenService
 from appkit_vault.config import VaultSettings
 from appkit_vault.context import Services
 from appkit_vault.crypto.keyring import Keyring
+from appkit_vault.crypto.passphrases import FilePassphrases, KeychainPassphrases
 from appkit_vault.files import ensure_dir, write_atomic
 from appkit_vault.guard import LocalOnlyGuard
 from appkit_vault.storage.database import Database
 from appkit_vault.storage.secrets import SecretService
-from appkit_vault.ui.pages import STATIC_DIR, register_ui_handlers
+from appkit_vault.ui.pages import STATIC_DIR, error_page, register_ui_handlers
 from appkit_vault.ui.routes import router as ui_router
 
 SIGNING_KEY_FILE = "jwt.key"
@@ -34,6 +36,29 @@ def _signing_key(path: Path) -> bytes:
     if not path.is_file():
         write_atomic(path, secrets.token_bytes(32))
     return path.read_bytes()
+
+
+def _register_error_handler(app: FastAPI) -> None:
+    """One mapping of errors; pages below the UI prefix get it as HTML."""
+
+    async def handle(request: Request, exc: Exception) -> Response:
+        error = translate(exc)
+        if request.url.path.startswith(ui_router.prefix):
+            return error_page(request, error.status, error.message)
+        return error.response()
+
+    for kind in HANDLED_ERRORS:
+        app.add_exception_handler(kind, handle)
+
+
+def open_keyring(settings: VaultSettings, database: Database) -> Keyring:
+    """The keyring of `settings.passphrase_store`; key files move to the keychain."""
+    files = FilePassphrases(settings.keys_dir)
+    if settings.passphrase_store == "file":  # noqa: S105  # a store name
+        return Keyring(settings.keys_dir, database, files)
+    vault_id = database.claim_meta("vault_id", uuid.uuid4().hex)
+    keychain = KeychainPassphrases(vault_id)
+    return Keyring(settings.keys_dir, database, keychain, legacy=(files,))
 
 
 def create_app(
@@ -55,7 +80,7 @@ def create_app(
     ensure_dir(settings.keys_dir)
     database = Database(settings.database_path)
     initial = settings.initial_passphrase
-    cipher = Keyring(settings.keys_dir, database).open(
+    cipher = open_keyring(settings, database).open(
         initial.get_secret_value() if initial else None
     )
     secret_service = SecretService(database, cipher, clock)
@@ -75,7 +100,7 @@ def create_app(
         sessions=UiSessions(database, access, clock),
     )
     app.add_middleware(LocalOnlyGuard, extra_hosts=settings.extra_hosts)
-    register_error_handlers(app)
+    _register_error_handler(app)
     register_ui_handlers(app)
 
     @app.get("/healthz")
