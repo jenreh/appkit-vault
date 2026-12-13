@@ -131,10 +131,12 @@ tasks:
 
   trust:
     desc: Trust the vault's CA in the macOS login keychain
-    cmds:
-      - |
-        [ -s "$HOME/.config/appkit/vault-certs/ca.pem" ] || { echo "Start the vault first, it writes ~/.config/appkit/vault-certs/ca.pem."; exit 1; }
-      - security add-trusted-cert -r trustRoot -p ssl -k "$HOME/Library/Keychains/login.keychain-db" "$HOME/.config/appkit/vault-certs/ca.pem"
+    vars:
+      VAULT_CA: "{{.HOME}}/.config/appkit/vault-certs/ca.pem"
+    preconditions:
+      - sh: test -s "{{.VAULT_CA}}"
+        msg: Start the vault first, it writes {{.VAULT_CA}}.
+    cmd: security add-trusted-cert -r trustRoot -p ssl -k "{{.HOME}}/Library/Keychains/login.keychain-db" "{{.VAULT_CA}}"
 
   clean:
     desc: Clean cache and build artifacts

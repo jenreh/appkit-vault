@@ -4,17 +4,21 @@ import os
 import plistlib
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import typer
 
-from appkit_vault.config import DEFAULT_HOME
+from appkit_vault.config import LOG_DIR
 from appkit_vault.files import ensure_dir
 
 LABEL = "de.rehpoehler.appkit-vault"
+UNLOAD_POLL = 0.2
+UNLOAD_POLLS = 50  # wait at most 10 seconds
 
 Runner = Callable[[Sequence[str]], subprocess.CompletedProcess[str]]
+Sleeper = Callable[[float], None]
 
 app = typer.Typer(
     help="Run the vault in the background as a launchd agent (macOS).",
@@ -52,19 +56,19 @@ class Agent:
         self,
         *,
         home: Path | None = None,
+        log_dir: Path = LOG_DIR,
         run: Runner = _run,
+        sleep: Sleeper = time.sleep,
         platform: str = sys.platform,
         uid: int | None = None,
     ) -> None:
         self._plist = plist_path(home)
-        self._logs = (
-            (home / ".config" / "appkit" / "vault-server" / "logs")
-            if home is not None
-            else (DEFAULT_HOME / "logs").expanduser()
-        )
+        self._logs = log_dir
         self._run = run
+        self._sleep = sleep
         self._platform = platform
         self._domain = f"gui/{os.getuid() if uid is None else uid}"
+        self._service = f"{self._domain}/{LABEL}"
 
     def _require_macos(self) -> None:
         if self._platform != "darwin":
@@ -76,7 +80,7 @@ class Agent:
         self._plist.parent.mkdir(parents=True, exist_ok=True)
         self._plist.write_bytes(plistlib.dumps(build_plist(python, self._logs)))
         # A loaded older version would keep running otherwise.
-        self._run(["launchctl", "bootout", f"{self._domain}/{LABEL}"])
+        self._unload()
         result = self._run(["launchctl", "bootstrap", self._domain, str(self._plist)])
         if result.returncode != 0:
             raise RuntimeError(f"launchctl bootstrap failed: {result.stderr.strip()}")
@@ -84,7 +88,7 @@ class Agent:
 
     def uninstall(self) -> bool:
         self._require_macos()
-        self._run(["launchctl", "bootout", f"{self._domain}/{LABEL}"])
+        self._unload()
         if not self._plist.exists():
             return False
         self._plist.unlink()
@@ -92,8 +96,18 @@ class Agent:
 
     def is_loaded(self) -> bool:
         self._require_macos()
-        result = self._run(["launchctl", "print", f"{self._domain}/{LABEL}"])
-        return result.returncode == 0
+        return self._loaded()
+
+    def _loaded(self) -> bool:
+        return self._run(["launchctl", "print", self._service]).returncode == 0
+
+    def _unload(self) -> None:
+        """`bootout` returns before launchd has stopped the job, so wait for it."""
+        self._run(["launchctl", "bootout", self._service])
+        for _ in range(UNLOAD_POLLS):
+            if not self._loaded():
+                return
+            self._sleep(UNLOAD_POLL)
 
     @property
     def log_file(self) -> Path:

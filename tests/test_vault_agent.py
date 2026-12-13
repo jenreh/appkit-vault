@@ -11,21 +11,58 @@ from typer.testing import CliRunner
 from appkit_vault import agent, cli
 from appkit_vault.auth.identity import Identity
 
+NOT_LOADED = 113
+
 
 class FakeLaunchctl:
-    def __init__(self, returncode: int = 0) -> None:
+    """launchctl whose `bootout` takes `unload_polls` status checks to finish."""
+
+    def __init__(self, returncode: int = 0, *, unload_polls: int = 0) -> None:
         self.calls: list[list[str]] = []
         self.returncode = returncode
+        self.unload_polls = unload_polls
+        self._unloading: int | None = None
 
     def __call__(self, command: Sequence[str]) -> subprocess.CompletedProcess[str]:
         self.calls.append(list(command))
+        verb = command[1]
+        if verb == "bootout":
+            self._unloading = self.unload_polls
+        if verb == "print" and self._unloading is not None:
+            return self._unload_status(command)
         return subprocess.CompletedProcess(command, self.returncode, "", "denied")
+
+    def _unload_status(
+        self, command: Sequence[str]
+    ) -> subprocess.CompletedProcess[str]:
+        assert self._unloading is not None
+        loaded = self._unloading > 0
+        self._unloading -= 1
+        return subprocess.CompletedProcess(command, 0 if loaded else NOT_LOADED, "", "")
+
+
+class FakeSleep:
+    def __init__(self) -> None:
+        self.calls: list[float] = []
+
+    def __call__(self, seconds: float) -> None:
+        self.calls.append(seconds)
 
 
 def make_agent(
-    tmp_path: Path, run: FakeLaunchctl, platform: str = "darwin"
+    tmp_path: Path,
+    run: FakeLaunchctl,
+    platform: str = "darwin",
+    sleep: FakeSleep | None = None,
 ) -> agent.Agent:
-    return agent.Agent(home=tmp_path, run=run, platform=platform, uid=501)
+    return agent.Agent(
+        home=tmp_path,
+        log_dir=tmp_path / "logs",
+        run=run,
+        sleep=sleep or FakeSleep(),
+        platform=platform,
+        uid=501,
+    )
 
 
 def test_install_writes_plist_and_bootstraps(tmp_path: Path) -> None:
@@ -42,8 +79,26 @@ def test_install_writes_plist_and_bootstraps(tmp_path: Path) -> None:
         "serve",
     ]
     assert plist["KeepAlive"] is True
-    assert (tmp_path / ".config/appkit/vault-server/logs").is_dir()
+    assert (tmp_path / "logs").is_dir()
     assert run.calls[-1] == ["launchctl", "bootstrap", "gui/501", str(path)]
+
+
+def test_install_waits_until_the_old_agent_is_unloaded(tmp_path: Path) -> None:
+    run = FakeLaunchctl(unload_polls=3)
+    sleep = FakeSleep()
+
+    make_agent(tmp_path, run, sleep=sleep).install("python")
+
+    assert len(sleep.calls) == 3
+    assert run.calls[-1][:2] == ["launchctl", "bootstrap"]
+
+
+def test_install_stops_waiting_after_the_timeout(tmp_path: Path) -> None:
+    sleep = FakeSleep()
+
+    make_agent(tmp_path, FakeLaunchctl(unload_polls=10_000), sleep=sleep).install("py")
+
+    assert len(sleep.calls) == agent.UNLOAD_POLLS
 
 
 def test_install_reports_launchctl_errors(tmp_path: Path) -> None:
@@ -59,12 +114,12 @@ def test_uninstall(tmp_path: Path) -> None:
     assert vault_agent.uninstall() is True
     assert vault_agent.uninstall() is False
     assert not agent.plist_path(tmp_path).exists()
-    assert run.calls[-1][:2] == ["launchctl", "bootout"]
+    assert ["launchctl", "bootout", "gui/501/de.rehpoehler.appkit-vault"] in run.calls
 
 
 def test_status(tmp_path: Path) -> None:
     assert make_agent(tmp_path, FakeLaunchctl()).is_loaded() is True
-    assert make_agent(tmp_path, FakeLaunchctl(returncode=113)).is_loaded() is False
+    assert make_agent(tmp_path, FakeLaunchctl(NOT_LOADED)).is_loaded() is False
 
 
 def test_macos_only(tmp_path: Path) -> None:
