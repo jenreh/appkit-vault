@@ -1,0 +1,24 @@
+# This file is managed by Copier; do not edit by hand.
+# It records your answers so `copier update` can pull future template changes.
+_commit: 1.2.2
+_src_path: gh:jenreh/project-kit-template
+agent_plugins:
+- jenreh
+author_name: Jens Rehpöhler
+coding_agents:
+- claude
+create_github_repo: true
+db_name: appkit-vault-db
+github_owner: jenreh
+github_visibility: public
+include_db: true
+include_docker: false
+include_docs: true
+include_graph: false
+include_terraform: false
+package_name: appkit_vault
+project_description: A local development vault. API compatible with azure
+project_name: appkit-vault
+project_type: python
+python_version: '3.14'
+use_devcontainer: true
