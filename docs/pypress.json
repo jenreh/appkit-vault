@@ -1,14 +1,58 @@
 {
   "title": "appkit-vault",
+  "description": "Local, Azure Key Vault compatible secret store for development",
   "themeConfig": {
-    "nav": [],
+    "nav": [
+      {
+        "text": "User",
+        "link": "/user/",
+        "activeMatch": "^/user/"
+      },
+      {
+        "text": "Developer",
+        "link": "/developer/",
+        "activeMatch": "^/developer/"
+      }
+    ],
     "sidebar": {
       "/": [
         {
           "text": "appkit-vault",
           "link": "/"
         }
+      ],
+      "/user/": [
+        {
+          "text": "User",
+          "items": [
+            { "text": "Get started", "link": "/user/" },
+            { "text": "Use the vault", "link": "/user/use" },
+            { "text": "Local Azure Key Vault", "link": "/user/azure-key-vault" },
+            { "text": "Containers", "link": "/user/containers" },
+            { "text": "Settings and access", "link": "/user/settings" },
+            { "text": "Security", "link": "/user/security" },
+            { "text": "Troubleshooting", "link": "/user/troubleshooting" }
+          ]
+        }
+      ],
+      "/developer/": [
+        {
+          "text": "Developer",
+          "items": [
+            { "text": "Overview", "link": "/developer/" },
+            { "text": "Architecture", "link": "/developer/architecture" },
+            { "text": "Sign in and tokens", "link": "/developer/auth" },
+            { "text": "Encryption and storage", "link": "/developer/encryption" },
+            { "text": "Testing and conventions", "link": "/developer/testing" }
+          ]
+        }
       ]
+    },
+    "socialLinks": [
+      { "icon": "github", "link": "https://github.com/jenreh/appkit-vault" }
+    ],
+    "footer": {
+      "message": "Released under the MIT License."
     }
   }
 }

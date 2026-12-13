@@ -8,7 +8,7 @@
   [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE.md)
   [![Python](https://img.shields.io/badge/python-3.14%2B-orange)](https://www.python.org)
 
-  [Quick start](#quick-start) • [Docs](docs/index.md) • [Branching](#branching)
+  [Quick start](#quick-start) • [User guide](https://github.com/jenreh/appkit-vault/blob/main/docs/user/index.md) • [Developer guide](https://github.com/jenreh/appkit-vault/blob/main/docs/developer/index.md) • [Branching](#branching)
 
 </div>
 
@@ -17,15 +17,17 @@
 ## Quick start
 
 ```sh
-task tool:install
-mkdir -p ~/.config/appkit/vault-server
-echo "VAULT_GITHUB_CLIENT_ID=<client id of a GitHub OAuth app with Device Flow>" >> ~/.config/appkit/vault-server/vault.env
+uv tool install appkit-vault
+mkdir -p ~/.config/appkit-vault
+echo "VAULT_GITHUB_CLIENT_ID=<client id of a GitHub OAuth app with Device Flow>" >> ~/.config/appkit-vault/vault.env
 appkit-vault agent install
 ```
 
 Point any Azure Key Vault client at `https://localhost:8443` and sign in with
-`appkit-secrets login` from `appkit-commons[azure,cli]`. Setup, container access,
-the web interface and the threat model: [docs/index.md](docs/index.md).
+`appkit-secrets login` from `appkit-commons[azure,cli]`. The
+[user guide](https://github.com/jenreh/appkit-vault/blob/main/docs/user/index.md) covers setup, container access, the web
+interface and the threat model. The [developer guide](https://github.com/jenreh/appkit-vault/blob/main/docs/developer/index.md)
+explains the code and the tests.
 
 ## Project Initialization
 

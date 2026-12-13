@@ -1,7 +1,9 @@
-"""The passphrase in the macOS login keychain, and the move from files to it."""
+"""The passphrase in the system keychain, and the move from files to it."""
 
 import shlex
 import subprocess
+import sys
+import types
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -10,9 +12,12 @@ from vault_testkit import make_settings
 
 from appkit_vault.crypto.keyring import Keyring, KeyringError
 from appkit_vault.crypto.passphrases import (
+    CredentialManagerPassphrases,
     FilePassphrases,
     KeychainPassphrases,
     PassphraseError,
+    PassphraseStore,
+    keychain_passphrases,
 )
 from appkit_vault.storage.database import Database
 from appkit_vault.storage.secrets import SecretService
@@ -60,8 +65,38 @@ class FakeSecurity:
         return subprocess.CompletedProcess([], code, stdout, "")
 
 
+class FakeCredentialManager:
+    """The Windows Credential Manager as `keyring` exposes it."""
+
+    def __init__(self, *, broken: bool = False) -> None:
+        self.items: dict[tuple[str, str], str] = {}
+        self.broken = broken
+        self.persist = "enterprise"
+
+    def get_password(self, service: str, username: str) -> str | None:
+        return self.items.get((service, username))
+
+    def set_password(self, service: str, username: str, password: str) -> None:
+        if not self.broken:
+            self.items[(service, username)] = password
+
+    def delete_password(self, service: str, username: str) -> None:
+        # Like keyring: deleting what is not there is an error.
+        del self.items[(service, username)]
+
+
 def keychain(security: FakeSecurity) -> KeychainPassphrases:
     return KeychainPassphrases("vault-1", run=security)
+
+
+def credential_manager(store: FakeCredentialManager) -> CredentialManagerPassphrases:
+    return CredentialManagerPassphrases("vault-1", store=store)
+
+
+SYSTEM_STORES = {
+    "macos": lambda broken: keychain(FakeSecurity(broken=broken)),
+    "windows": lambda broken: credential_manager(FakeCredentialManager(broken=broken)),
+}
 
 
 def open_vault(tmp_path: Path, security: FakeSecurity | None = None) -> SecretService:
@@ -77,9 +112,14 @@ def open_vault(tmp_path: Path, security: FakeSecurity | None = None) -> SecretSe
     return SecretService(database, keyring.open(None))
 
 
-class TestKeychainStore:
-    def test_stage_promote_and_discard(self) -> None:
-        store = keychain(FakeSecurity())
+@pytest.fixture(params=SYSTEM_STORES)
+def make_store(request: pytest.FixtureRequest) -> object:
+    return SYSTEM_STORES[request.param]
+
+
+class TestSystemStores:
+    def test_stage_promote_and_discard(self, make_store) -> None:
+        store: PassphraseStore = make_store(False)
 
         store.stage("first")
         assert (store.current(), store.pending()) == (None, "first")
@@ -91,6 +131,27 @@ class TestKeychainStore:
         store.discard_pending()
         assert (store.current(), store.pending()) == ("first", None)
 
+    def test_clear_removes_both_slots(self, make_store) -> None:
+        store: PassphraseStore = make_store(False)
+        store.stage("first")
+        store.promote()
+        store.stage("second")
+
+        store.clear()
+        store.clear()
+
+        assert (store.current(), store.pending()) == (None, None)
+
+    def test_promote_without_a_staged_passphrase_is_an_error(self, make_store) -> None:
+        with pytest.raises(PassphraseError, match="staged"):
+            make_store(False).promote()
+
+    def test_a_write_that_did_not_land_is_an_error(self, make_store) -> None:
+        with pytest.raises(PassphraseError, match="Cannot write"):
+            make_store(True).stage("lost")
+
+
+class TestKeychainStore:
     def test_passphrase_never_appears_on_a_command_line(self) -> None:
         security = FakeSecurity()
 
@@ -98,9 +159,64 @@ class TestKeychainStore:
 
         assert all("top-secret" not in part for argv in security.argv for part in argv)
 
-    def test_a_write_that_did_not_land_is_an_error(self) -> None:
-        with pytest.raises(PassphraseError, match="keychain"):
+    def test_a_write_that_did_not_land_names_the_keychain(self) -> None:
+        with pytest.raises(PassphraseError, match="login keychain"):
             keychain(FakeSecurity(broken=True)).stage("lost")
+
+
+class TestCredentialManagerStore:
+    def test_each_slot_is_its_own_credential(self) -> None:
+        store = FakeCredentialManager()
+        passphrases = credential_manager(store)
+
+        passphrases.stage("first")
+        passphrases.promote()
+
+        assert store.items == {
+            ("appkit-vault/vault-1/current", "appkit-vault"): "first"
+        }
+
+    def test_a_write_that_did_not_land_names_the_credential_manager(self) -> None:
+        with pytest.raises(PassphraseError, match="Credential Manager"):
+            credential_manager(FakeCredentialManager(broken=True)).stage("lost")
+
+
+def test_credential_manager_keeps_the_passphrase_on_this_machine(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    backend = types.ModuleType("keyring.backends.Windows")
+    monkeypatch.setattr(
+        backend, "WinVaultKeyring", FakeCredentialManager, raising=False
+    )
+    monkeypatch.setitem(sys.modules, "keyring.backends.Windows", backend)
+
+    store = CredentialManagerPassphrases("vault-1")._store
+
+    assert isinstance(store, FakeCredentialManager)
+    assert store.persist == "local machine"
+
+
+class TestKeychainOfThisSystem:
+    @pytest.mark.parametrize(
+        ("platform", "kind"),
+        [("darwin", KeychainPassphrases), ("win32", CredentialManagerPassphrases)],
+    )
+    def test_picks_the_store_of_the_platform(
+        self, monkeypatch: pytest.MonkeyPatch, platform: str, kind: type
+    ) -> None:
+        monkeypatch.setattr("sys.platform", platform)
+        monkeypatch.setattr(
+            "appkit_vault.crypto.passphrases._credential_manager",
+            FakeCredentialManager,
+        )
+
+        assert isinstance(keychain_passphrases("vault-1"), kind)
+
+    def test_linux_has_no_keychain(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("sys.platform", "linux")
+
+        with pytest.raises(PassphraseError, match="macOS or Windows"):
+            keychain_passphrases("vault-1")
 
 
 class TestMoveToKeychain:

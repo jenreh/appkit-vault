@@ -21,7 +21,7 @@ from appkit_vault.auth.tokens import TokenService
 from appkit_vault.config import VaultSettings
 from appkit_vault.context import Services
 from appkit_vault.crypto.keyring import Keyring
-from appkit_vault.crypto.passphrases import FilePassphrases, KeychainPassphrases
+from appkit_vault.crypto.passphrases import FilePassphrases, keychain_passphrases
 from appkit_vault.files import ensure_dir, write_atomic
 from appkit_vault.guard import LocalOnlyGuard
 from appkit_vault.storage.database import Database
@@ -57,7 +57,7 @@ def open_keyring(settings: VaultSettings, database: Database) -> Keyring:
     if settings.passphrase_store == "file":  # noqa: S105  # a store name
         return Keyring(settings.keys_dir, database, files)
     vault_id = database.claim_meta("vault_id", uuid.uuid4().hex)
-    keychain = KeychainPassphrases(vault_id)
+    keychain = keychain_passphrases(vault_id)
     return Keyring(settings.keys_dir, database, keychain, legacy=(files,))
 
 

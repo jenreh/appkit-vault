@@ -8,13 +8,16 @@ import sys
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-APPKIT_HOME = Path.home() / ".config" / "appkit"
-"""Root of every appkit setting and data folder on this machine."""
-SERVER_HOME = APPKIT_HOME / "vault-server"
-CERTS_DIR = APPKIT_HOME / "vault-certs"
+from appkit_vault.crypto.passphrases import KEYCHAIN_PLATFORMS
+
+CONFIG_HOME = Path.home() / ".config"
+SERVER_HOME = CONFIG_HOME / "appkit-vault"
+"""Settings, data, keys and logs of the vault server."""
+# Shared with appkit clients and devcontainers, which read `ca.pem` from here.
+CERTS_DIR = CONFIG_HOME / "appkit" / "vault-certs"
 LOG_DIR = SERVER_HOME / "logs"
 PID_FILE = SERVER_HOME / "vault.pid"
 ENV_FILE = SERVER_HOME / "vault.env"
@@ -38,14 +41,23 @@ class VaultSettings(BaseSettings):
     allowed_hosts: str = ""
     initial_passphrase: SecretStr | None = None
     # Where the generated passphrase lives; files are for Linux and containers.
-    passphrase_store: Literal["keychain", "file"] = (
-        "keychain" if sys.platform == "darwin" else "file"
+    passphrase_store: Literal["keychain", "file"] = Field(
+        default_factory=lambda: (
+            "keychain" if sys.platform in KEYCHAIN_PLATFORMS else "file"
+        )
     )
 
     @field_validator("github_client_id", "initial_passphrase", mode="before")
     @classmethod
     def _blank_is_unset(cls, value: Any) -> Any:
         return None if value == "" else value
+
+    @field_validator("passphrase_store")
+    @classmethod
+    def _keychain_needs_one(cls, value: str) -> str:
+        if value == "keychain" and sys.platform not in KEYCHAIN_PLATFORMS:
+            raise ValueError("The keychain passphrase store needs macOS or Windows.")
+        return value
 
     @field_validator("data_dir", "keys_dir", "certs_dir")
     @classmethod

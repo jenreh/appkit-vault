@@ -77,17 +77,32 @@ class TestSettings:
         settings = VaultSettings()
 
         assert settings.certs_dir == Path("~/.config/appkit/vault-certs").expanduser()
-        assert (
-            settings.data_dir == Path("~/.config/appkit/vault-server/data").expanduser()
-        )
+        assert settings.data_dir == Path("~/.config/appkit-vault/data").expanduser()
 
-    def test_passphrase_store_defaults_to_the_keychain_on_macos(
-        self, dirs: Path, monkeypatch: pytest.MonkeyPatch
+    @pytest.mark.parametrize(
+        ("platform", "expected"),
+        [("darwin", "keychain"), ("win32", "keychain"), ("linux", "file")],
+    )
+    def test_passphrase_store_defaults_to_the_system_keychain(
+        self,
+        dirs: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        platform: str,
+        expected: str,
     ) -> None:
         monkeypatch.delenv("VAULT_PASSPHRASE_STORE")
-        expected = "keychain" if sys.platform == "darwin" else "file"
+        monkeypatch.setattr("sys.platform", platform)
 
         assert VaultSettings().passphrase_store == expected
+
+    def test_keychain_store_is_refused_on_linux(
+        self, dirs: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("VAULT_PASSPHRASE_STORE", "keychain")
+        monkeypatch.setattr("sys.platform", "linux")
+
+        with pytest.raises(ValueError, match="macOS or Windows"):
+            VaultSettings()
 
     def test_env_file(self, dirs: Path) -> None:
         env_file = dirs / "vault.env"

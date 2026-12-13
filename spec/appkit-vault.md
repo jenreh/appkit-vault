@@ -1,4 +1,4 @@
-> **Superseded in part (2026-12-13).** The vault moved to this repository, runs natively on the host, signs in with the GitHub device flow only and no longer seeds itself. `docs/index.md` describes the current state.
+> **Superseded in part (2026-12-13).** The vault moved to this repository, runs natively on the host, signs in with the GitHub device flow only and no longer seeds itself. The user guide (`docs/user/`) and the developer guide (`docs/developer/`) describe the current state.
 
 # Spec: `appkit-vault`, a local Azure Key Vault–compatible secret store
 

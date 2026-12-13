@@ -33,7 +33,7 @@ DataDir = Annotated[
     typer.Option(
         "--data-dir",
         help="Keep data, keys and certs below this folder "
-        "(default: VAULT_*_DIR or ~/.config/appkit/vault-server).",
+        "(default: VAULT_*_DIR or ~/.config/appkit-vault).",
     ),
 ]
 Port = Annotated[int, typer.Option(help="HTTPS port.")]
