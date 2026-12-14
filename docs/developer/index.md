@@ -48,3 +48,4 @@ Add one with `uv add <name>`. The vault calls GitHub with `httpx2`. `httpx` is a
 - [Sign in and tokens](auth.md): GitHub login and vault tokens.
 - [Encryption and storage](encryption.md): keys and the database.
 - [Testing and conventions](testing.md): tests, logging and docs.
+- [Release](release.md): cut a release and the one-time PyPI setup.

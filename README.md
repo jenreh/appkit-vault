@@ -5,7 +5,7 @@
   **Local, Azure Key Vault compatible secret store for development**
 
   ![Version](https://img.shields.io/badge/version-0.1.1-blue)
-  [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE.md)
+  [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/jenreh/appkit-vault/blob/main/LICENSE.md)
   [![Python](https://img.shields.io/badge/python-3.14%2B-orange)](https://www.python.org)
 
   [Quick start](#quick-start) • [User guide](https://github.com/jenreh/appkit-vault/blob/main/docs/user/index.md) • [Developer guide](https://github.com/jenreh/appkit-vault/blob/main/docs/developer/index.md) • [Branching](#branching)
@@ -46,9 +46,9 @@ This installs the required Python version, syncs dependencies, and installs the 
 
 ## Security
 
-See [SECURITY.md](SECURITY.md) for the secure defaults and the checklist to go through
+See [SECURITY.md](https://github.com/jenreh/appkit-vault/blob/main/SECURITY.md) for the secure defaults and the checklist to go through
 before a deployment.
 
 ## Branching
 
-See [BRANCHING.md](BRANCHING.md) for the repository branch naming policy.
+See [BRANCHING.md](https://github.com/jenreh/appkit-vault/blob/main/BRANCHING.md) for the repository branch naming policy.

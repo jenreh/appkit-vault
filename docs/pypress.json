@@ -43,7 +43,8 @@
             { "text": "Architecture", "link": "/developer/architecture" },
             { "text": "Sign in and tokens", "link": "/developer/auth" },
             { "text": "Encryption and storage", "link": "/developer/encryption" },
-            { "text": "Testing and conventions", "link": "/developer/testing" }
+            { "text": "Testing and conventions", "link": "/developer/testing" },
+            { "text": "Release", "link": "/developer/release" }
           ]
         }
       ]

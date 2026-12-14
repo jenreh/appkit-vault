@@ -1,5 +1,7 @@
 name: 05 Build and Publish Artifacts/Libs on Release
 
+# PyPI's trusted publisher names this file, the `publish` job's environment `pypi`
+# and the repository. Rename any of them only together with the publisher on PyPI.
 on:
   release:
     types: [published]
@@ -8,8 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build
+  test:
+    name: Test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -22,8 +24,42 @@ jobs:
         with:
           version: "0.13.8"
 
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Pytest
+        run: uv run pytest -q
+
+  build:
+    name: Build
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.8"
+
+      - name: Check that the tag matches the package version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "::error::Tag ${TAG} does not match the version ${version} in pyproject.toml"
+            exit 1
+          fi
+
       - name: UV Build
         run: uv build
+
+      - name: Check that the wheel installs and runs
+        run: uvx --from "$(ls dist/*.whl)" appkit-vault --help
 
       - name: Upload the distributions
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -36,10 +72,12 @@ jobs:
     name: Publish
     needs: build
     runs-on: ubuntu-latest
-    # Add this environment and a trusted publisher on PyPI before the first release:
-    # https://docs.pypi.org/trusted-publishers/ . No API token is stored in the repo,
-    # and only this job, which runs no project code, can request the OIDC token.
-    environment: pypi
+    # Trusted publishing: no API token is stored in the repo, and only this job,
+    # which runs no project code, can request the OIDC token.
+    # Set up once, see docs/developer/release.md.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/appkit-vault/
     permissions:
       contents: read
       id-token: write
