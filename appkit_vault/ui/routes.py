@@ -32,6 +32,7 @@ Vault = Annotated[Services, Depends(services)]
 
 DEVICE_COOKIE = "__Host-vault_device"
 PAGE_SIZE = 25
+DISABLED_MESSAGE = "Disabled; enable it to see the value."
 # Session plus CSRF token, for routes that do not need the form itself.
 Checked = Depends(require_csrf)
 
@@ -178,10 +179,11 @@ def create_secret(
 ) -> Response:
     name = form.get("name", "").strip()
     try:
-        vault.secrets.create(name, value_from(form), properties_from(form))
+        record = vault.secrets.create(name, value_from(form), properties_from(form))
     except store.SecretError as exc:
         return _form_error(request, session, None, form, str(exc))
-    return _see_other(_secret_path(name))
+    # The stored name, so that no request data goes into the redirect.
+    return _see_other(_secret_path(record.name))
 
 
 @router.get("/secrets/{name}")
@@ -279,9 +281,7 @@ def reveal(request: Request, name: str, version: str, vault: Vault) -> Response:
     try:
         value = vault.secrets.get(name, version).value
     except store.DisabledError:
-        return render(
-            request, "_status.html", status="Disabled; enable it to see the value."
-        )
+        return render(request, "_status.html", status=DISABLED_MESSAGE)
     logger.debug("Value of secret %s shown in the web interface", name)
     return render(request, "_value.html", value=value)
 
@@ -290,8 +290,8 @@ def reveal(request: Request, name: str, version: str, vault: Vault) -> Response:
 def copy_value(name: str, version: str, vault: Vault) -> Response:
     try:
         value = vault.secrets.get(name, version).value
-    except store.DisabledError as exc:
-        return JSONResponse({"error": str(exc)}, status_code=403)
+    except store.DisabledError:
+        return JSONResponse({"error": DISABLED_MESSAGE}, status_code=403)
     logger.debug("Value of secret %s copied in the web interface", name)
     return JSONResponse({"value": value})
 

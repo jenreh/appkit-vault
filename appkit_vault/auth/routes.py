@@ -62,7 +62,7 @@ def token(vault: Vault, form: Form) -> Response:
             try:
                 pair = vault.tokens.refresh(form.get("refresh_token", ""))
             except InvalidTokenError as exc:
-                return oauth_error("invalid_grant", str(exc))
+                return oauth_error("invalid_grant", exc.description)
         case grant if grant == DEVICE_GRANT:
             try:
                 identity = vault.logins.poll(form.get("device_code", ""), "cli")
@@ -88,5 +88,5 @@ def whoami(request: Request, vault: Vault) -> Response:
             raise InvalidTokenError("Not logged in.")
         identity = vault.tokens.verify(token)
     except InvalidTokenError as exc:
-        return oauth_error("invalid_token", str(exc), 401)
+        return oauth_error("invalid_token", exc.description, 401)
     return JSONResponse({"principal": identity.principal, "email": identity.email})

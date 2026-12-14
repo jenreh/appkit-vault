@@ -24,7 +24,11 @@ _ALGORITHM = "HS256"
 
 
 class InvalidTokenError(Exception):
-    pass
+    """A refused token; `description` is safe to hand back to the client."""
+
+    def __init__(self, description: str) -> None:
+        super().__init__(description)
+        self.description = description
 
 
 @dataclass(frozen=True)

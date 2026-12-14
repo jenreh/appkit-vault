@@ -290,3 +290,15 @@ def test_output_is_escaped(ui: Ui) -> None:
     ui.create("a", content_type="<script>alert(1)</script>")
 
     assert "<script>alert" not in ui.get("/ui").text
+
+
+def test_copy_of_disabled_value_is_refused(ui: Ui) -> None:
+    ui.create("a")
+    version = ui.version("a")
+    ui.post(f"/ui/secrets/a/versions/{version}")
+
+    refused = ui.post(f"/ui/secrets/a/versions/{version}/value")
+
+    assert refused.status_code == 403
+    assert refused.json() == {"error": "Disabled; enable it to see the value."}
+    assert VALUE not in refused.text
