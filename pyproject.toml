@@ -1,6 +1,6 @@
 [project]
 name = "appkit-vault"
-version = "0.1.0"
+version = "0.1.1"
 description = "Local, Azure Key Vault compatible secret store for development"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -64,7 +64,7 @@ include = [
 
 [tool.bumpversion]
 commit = false
-current_version = "0.1.0"
+current_version = "0.1.1"
 tag = false
 allow-dirty = false
 
