@@ -24,7 +24,7 @@ appkit-vault agent install
 ```
 
 Point any Azure Key Vault client at `https://localhost:8443` and sign in with
-`appkit-secrets login` from `appkit-commons[azure,cli]`. The
+the GitHub device flow of the vault. The
 [user guide](https://github.com/jenreh/appkit-vault/blob/main/docs/user/index.md) covers setup, container access, the web
 interface and the threat model. The [developer guide](https://github.com/jenreh/appkit-vault/blob/main/docs/developer/index.md)
 explains the code and the tests.

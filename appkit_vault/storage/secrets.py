@@ -171,6 +171,17 @@ def _version(session: Session, secret: SecretRow, version: str | None) -> Versio
     raise NotFoundError(f"Secret version not found: {secret.name}/{version}")
 
 
+def secret_names(database: Database) -> list[str]:
+    """Names of the live secrets; needs no data key, so nothing is unlocked."""
+    query = (
+        select(SecretRow.name)
+        .where(SecretRow.deleted_at.is_(None))
+        .order_by(SecretRow.name_key)
+    )
+    with database.session() as session:
+        return list(session.scalars(query))
+
+
 class SecretService:
     def __init__(
         self,

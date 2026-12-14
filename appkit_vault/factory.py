@@ -20,6 +20,7 @@ from appkit_vault.auth.sessions import UiSessions
 from appkit_vault.auth.tokens import TokenService
 from appkit_vault.config import VaultSettings
 from appkit_vault.context import Services
+from appkit_vault.crypto.envelope import DataCipher
 from appkit_vault.crypto.keyring import Keyring
 from appkit_vault.crypto.passphrases import FilePassphrases, keychain_passphrases
 from appkit_vault.files import ensure_dir, write_atomic
@@ -61,6 +62,17 @@ def open_keyring(settings: VaultSettings, database: Database) -> Keyring:
     return Keyring(settings.keys_dir, database, keychain, legacy=(files,))
 
 
+def open_store(settings: VaultSettings) -> tuple[Database, DataCipher]:
+    """The database and its unlocked data key; a new store is created."""
+    ensure_dir(settings.keys_dir)
+    database = Database(settings.database_path)
+    initial = settings.initial_passphrase
+    cipher = open_keyring(settings, database).open(
+        initial.get_secret_value() if initial else None
+    )
+    return database, cipher
+
+
 def create_app(
     settings: VaultSettings,
     *,
@@ -77,12 +89,7 @@ def create_app(
     allowlist = Allowlist.parse(settings.allowed_principals)
     provider = GitHubProvider(settings.github_client_id, http)
 
-    ensure_dir(settings.keys_dir)
-    database = Database(settings.database_path)
-    initial = settings.initial_passphrase
-    cipher = open_keyring(settings, database).open(
-        initial.get_secret_value() if initial else None
-    )
+    database, cipher = open_store(settings)
     secret_service = SecretService(database, cipher, clock)
     access = AccessPolicy(allowlist, database)
 

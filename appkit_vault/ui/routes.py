@@ -1,9 +1,7 @@
 """The portal-style pages; they use the same services as the REST API."""
 
 import logging
-import math
 import secrets
-from dataclasses import dataclass
 from typing import Annotated
 from urllib.parse import quote
 
@@ -31,26 +29,9 @@ router = APIRouter(prefix="/ui")
 Vault = Annotated[Services, Depends(services)]
 
 DEVICE_COOKIE = "__Host-vault_device"
-PAGE_SIZE = 25
 DISABLED_MESSAGE = "Disabled; enable it to see the value."
 # Session plus CSRF token, for routes that do not need the form itself.
 Checked = Depends(require_csrf)
-
-
-@dataclass(frozen=True)
-class Page:
-    """One page of a list, with page numbers counted from 1."""
-
-    items: list[store.SecretRecord]
-    number: int
-    count: int
-
-    @classmethod
-    def of(cls, records: list[store.SecretRecord], number: int) -> Page:
-        count = max(1, math.ceil(len(records) / PAGE_SIZE))
-        number = min(max(number, 1), count)
-        start = (number - 1) * PAGE_SIZE
-        return cls(records[start : start + PAGE_SIZE], number, count)
 
 
 def _see_other(path: str) -> RedirectResponse:
@@ -129,22 +110,18 @@ def list_page(
     q: str = "",
     sort: str = "name",
     order: str = "asc",
-    page: int = 1,
 ) -> Response:
     sort_key: store.SortKey = "updated" if sort == "updated" else "name"
     order = "desc" if order == "desc" else "asc"
     records = vault.secrets.search(q, sort=sort_key, descending=order == "desc")
-    shown = Page.of(records, page)
     return render(
         request,
         "list.html",
         session=session,
-        records=shown.items,
+        records=records,
         q=q,
         sort=sort_key,
         order=order,
-        page=shown.number,
-        pages=shown.count,
     )
 
 

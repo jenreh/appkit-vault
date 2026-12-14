@@ -190,4 +190,3 @@ Only the jenreh skills matching this project's configuration are listed below.
 | `python-clean-code` | Enforce Clean Code Developer (CCD) architecture and software quality principles |
 | `code-cleanup` | Refactor and simplify Python files modified in the current session if they get complex/big |
 | `boost` | Use when the user wants to refine, sharpen, or expand a rough idea into a detailed implementation prompt |
-| `appkit-commons` | app configuration, service registry, DB repository pattern, DB entities, DB custom column types, scheduler |

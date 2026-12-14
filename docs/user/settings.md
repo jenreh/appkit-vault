@@ -1,38 +1,32 @@
 ---
+outline: [2, 3]
 sources:
   - appkit_vault/config.py
   - appkit_vault/auth/identity.py
   - appkit_vault/factory.py
+  - appkit_vault/crypto/
+  - appkit_vault/guard.py
+  - appkit_vault/cli.py
 ---
 
-# Settings and access
-
-Set these as environment variables or in `~/.config/appkit-vault/vault.env`. An environment variable wins over the file. Restart the vault after a change.
+# Settings and security
 
 ## Settings
+
+Set these as environment variables or in `~/.config/appkit-vault/vault.env`. An environment variable wins over the file. Restart the vault after a change.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `VAULT_GITHUB_CLIENT_ID` | none, required | Client ID of the GitHub OAuth app. |
 | `VAULT_ALLOWED_PRINCIPALS` | empty | Who may sign in, see [below](#who-may-sign-in). |
 | `VAULT_ALLOWED_HOSTS` | empty | Extra host names for the vault, comma separated. |
-| `VAULT_PASSPHRASE_STORE` | `keychain` on macOS and Windows, `file` on Linux | Where the generated passphrase lives. |
+| `VAULT_PASSPHRASE_STORE` | `keychain` on macOS and Windows, `file` on Linux | Where the generated passphrase lives, see [below](#encryption). |
 | `VAULT_DATA_DIR` | `~/.config/appkit-vault/data` | Encrypted secrets, owner, token hashes. |
 | `VAULT_KEYS_DIR` | `~/.config/appkit-vault/keys` | Token signing key, TLS key, and the passphrase on Linux. |
 | `VAULT_CERTS_DIR` | `~/.config/appkit/vault-certs` | `ca.pem` for clients. |
 | `VAULT_LOG_LEVEL` | `INFO` | Log level of `appkit-vault serve`. |
 
 `appkit-vault serve --data-dir <folder>` puts the data, keys and certs folders below another folder.
-
-## Where the passphrase lives
-
-| System | Store |
-|---|---|
-| macOS | Login keychain, item `appkit-vault` |
-| Windows | Credential Manager, generic credential `appkit-vault/<vault id>/current`. It stays on this machine and does not roam. |
-| Linux | Keys folder. `VAULT_PASSPHRASE_STORE=keychain` is refused. |
-
-With `VAULT_PASSPHRASE_STORE=file` the passphrase lives in the keys folder on every system. A passphrase file from an older version moves into the keychain on the next start.
 
 On macOS and Linux the data and keys folders are readable by your user only. On Windows the normal permissions of your user folder apply.
 
@@ -47,3 +41,90 @@ On macOS and Linux the data and keys folders are readable by your user only. On 
 
 > [!NOTE]
 > Every allowed account can read and write every secret. There are no roles.
+
+## Encryption
+
+Each value is encrypted with AES-256-GCM using one data key. The data key is encrypted with a random passphrase that the vault generates and never shows.
+
+| System | The passphrase lives in |
+|---|---|
+| macOS | The login keychain, item `appkit-vault`. |
+| Windows | The Credential Manager, generic credential `appkit-vault/<vault id>/current`. It stays on this machine and does not roam. |
+| Linux | The keys folder. `VAULT_PASSPHRASE_STORE=keychain` is refused. |
+
+With `VAULT_PASSPHRASE_STORE=file` the passphrase lives in the keys folder on every system. A passphrase file from an older version moves into the keychain on the next start.
+
+> [!WARNING]
+> Secret names, content types, tags and dates are not encrypted.
+
+To replace the passphrase, run:
+
+```bash
+appkit-vault rotate-key
+```
+
+The values are not encrypted again, because the passphrase only protects the data key.
+
+## What is protected
+
+| Situation | Result |
+|---|---|
+| A copy of `~/.config/appkit-vault` (backup, sync) on macOS or Windows | Unreadable. The passphrase is not in the copy. |
+| A copy of `~/.config/appkit-vault` on Linux, or with `VAULT_PASSPHRASE_STORE=file` | Readable. The keys folder holds the passphrase. |
+| A program running as your user | Can use your cached login and read every secret. |
+| Another machine on the network | No access. The vault listens on `127.0.0.1`. |
+| A web page you visit | Blocked by the `Host` and `Origin` checks. |
+
+Wherever the keys folder holds the passphrase, it unlocks every value together with the data folder. Keep `~/.config/appkit-vault/keys` out of backups and synced folders. If you back up the vault, store the keys folder apart from the data folder.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| The vault asks for `VAULT_GITHUB_CLIENT_ID` | [Create the OAuth app](index.md#create-the-github-oauth-app) and add its client ID to `vault.env`. |
+| The vault cannot unlock the secret store | The passphrase is missing. Restore the keys folder, the keychain item or the Credential Manager entry, or [reset the vault](#reset-the-vault). |
+| The browser warns about the certificate | [Trust the certificate](index.md#trust-the-certificate), again after each new CA. |
+| `403` with "host is not allowed" | Add the name to `VAULT_ALLOWED_HOSTS`, restart, and [trust the certificate](index.md#trust-the-certificate) again. |
+| A container cannot reach the vault | Check the [URL and setup for your runtime](index.md#reach-the-vault-from-a-container). Apple Container loses its DNS rule on every Mac restart. |
+| The background vault is gone after a restart on Linux | Expected, see [Start the vault](index.md#start-the-vault). Run `appkit-vault agent install` again. |
+| The background vault does not start | Read `~/.config/appkit-vault/logs/vault.log`. On Windows, also check the task `appkit-vault` in Task Scheduler. |
+| A client gets `401` | [Sign in again](azure-key-vault.md#get-an-access-token). The login expired, or your account left the [allow list](#who-may-sign-in). |
+
+### Reset the vault
+
+> [!CAUTION]
+> This deletes every secret. You cannot undo it.
+
+1. Stop the vault:
+
+   ```bash
+   appkit-vault agent uninstall
+   ```
+
+2. Remove the passphrase. Skip this on Linux, where it is in the keys folder.
+
+   On macOS:
+
+   ```bash
+   security delete-generic-password -s appkit-vault -a "$(sqlite3 ~/.config/appkit-vault/data/vault.db "select value from vault_meta where key='vault_id'")/current"
+   ```
+
+   On Windows, remove every generic credential that starts with `appkit-vault/`. Use **Credential Manager > Windows Credentials**, or PowerShell:
+
+   ```powershell
+   cmdkey /list | Select-String -Pattern 'appkit-vault/\S+' -AllMatches | ForEach-Object { $_.Matches.Value } | ForEach-Object { cmdkey /delete:$_ }
+   ```
+
+3. Delete the data and keys folders:
+
+   ```bash
+   rm -r ~/.config/appkit-vault/data ~/.config/appkit-vault/keys
+   ```
+
+   On Windows:
+
+   ```powershell
+   Remove-Item -Recurse -Force "$HOME\.config\appkit-vault\data", "$HOME\.config\appkit-vault\keys"
+   ```
+
+4. Start the vault again and sign in your clients again.

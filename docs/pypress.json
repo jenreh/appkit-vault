@@ -28,10 +28,7 @@
             { "text": "Get started", "link": "/user/" },
             { "text": "Use the vault", "link": "/user/use" },
             { "text": "Local Azure Key Vault", "link": "/user/azure-key-vault" },
-            { "text": "Containers", "link": "/user/containers" },
-            { "text": "Settings and access", "link": "/user/settings" },
-            { "text": "Security", "link": "/user/security" },
-            { "text": "Troubleshooting", "link": "/user/troubleshooting" }
+            { "text": "Settings and security", "link": "/user/settings" }
           ]
         }
       ],

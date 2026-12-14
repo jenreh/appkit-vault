@@ -140,9 +140,26 @@ main { max-width: 1200px; margin: 0 auto; padding: 32px 24px 48px; }
 .toolbar h1 { margin-right: 8px; }
 .toolbar .subtitle { flex-basis: 100%; margin: -8px 0 0; color: var(--dimmed); }
 .crumbs { margin: 0 0 6px; font-size: 13px; color: var(--dimmed); }
-.search { position: relative; display: flex; gap: 8px; margin-left: auto; }
-.search svg.icon { position: absolute; left: 10px; top: 10px; color: var(--dimmed); pointer-events: none; }
-.search input[type="search"] { width: 260px; margin-top: 0; padding-left: 34px; }
+.search { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.search-field { position: relative; display: block; }
+.search-field > svg.icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--dimmed); pointer-events: none; }
+.toolbar .search input[type="search"] { width: 260px; margin-top: 0; padding: 0 34px; }
+.search input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.search .clear {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  transform: translateY(-50%);
+  color: var(--dimmed);
+  background: transparent;
+  border-color: transparent;
+}
+.search .clear:hover { color: var(--text); background: var(--hover); }
+.search .clear:active { transform: translateY(-50%); }
+.search input:placeholder-shown ~ .clear { display: none; }
 
 /* Tables, like mn.table inside a bordered Paper */
 .table-card {
@@ -275,7 +292,6 @@ button:active, .button:active { transform: translateY(1px); }
   background: var(--gray-light);
 }
 .version code { padding: 2px 6px; border-radius: var(--radius-sm); background: var(--gray-light); color: var(--anchor); }
-.pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; color: var(--dimmed); }
 .muted { color: var(--dimmed); }
 .ok { color: var(--green-text); }
 .off { color: var(--dimmed); }
@@ -303,7 +319,8 @@ button:active, .button:active { transform: translateY(1px); }
   .bar { height: auto; flex-wrap: wrap; gap: 8px 16px; padding: 10px 16px; }
   .who span:last-child { display: none; }
   .search { margin-left: 0; width: 100%; }
-  .search input[type="search"] { width: 100%; }
+  .search-field { flex: 1; }
+  .toolbar .search input[type="search"] { width: 100%; }
 }
 
 .hint { color: var(--dimmed); font-size: 0.875rem; }

@@ -5,11 +5,13 @@ sources:
   - appkit_vault/config.py
   - appkit_vault/agent/
   - appkit_vault/tls.py
+  - appkit_vault/hosts.py
+  - Dockerfile
 ---
 
 # Get started
 
-Five steps: create a GitHub OAuth app, install, configure, start, and trust the certificate.
+Five steps: create a GitHub OAuth app, install, configure, start, and trust the certificate. With containers, also read [Containers](#containers).
 
 > [!WARNING]
 > The vault is for development only. Do not use it in production.
@@ -127,7 +129,72 @@ sudo cp ~/.config/appkit/vault-certs/ca.pem /usr/local/share/ca-certificates/app
 sudo update-ca-certificates
 ```
 
+## Containers
+
+The vault listens on `127.0.0.1` only, but containers on the same machine can reach it. You can also run the vault inside a container.
+
+### Reach the vault from a container
+
+| Runtime | Vault URL in the container | Setup |
+|---|---|---|
+| Apple Container on macOS | `https://host.container.internal:8443` | Forward the name to the Mac, see below. |
+| Docker Desktop or OrbStack | `https://host.docker.internal:8443` | None |
+| Docker Engine or Podman on Linux | `https://localhost:8443` | Host networking: `docker run --network host`, or `network_mode: host` in a compose file. A container on the default network cannot reach the host's `127.0.0.1`. |
+
+Mount `~/.config/appkit/vault-certs` into the container and point the client at its `ca.pem`.
+
+For Apple Container, run once on the Mac:
+
+```bash
+sudo container system dns create host.container.internal --localhost 203.0.113.113
+```
+
+> [!WARNING]
+> The rule turns off iCloud Private Relay, and macOS drops it on every restart. Run the command again after a restart.
+
+### Run the vault inside a devcontainer
+
+Then only that container reaches it, at `https://localhost:8443`. Install and start it as on [Linux](#start-the-vault), and add `appkit-vault agent install` to `postStartCommand` in `devcontainer.json`.
+
+> [!IMPORTANT]
+> Keep `~/.config/appkit-vault` on a volume, or a rebuild deletes every secret.
+
+### Run the vault as a container
+
+There is no published image. Build it from the repository:
+
+```bash
+git clone https://github.com/jenreh/appkit-vault.git
+docker build -t appkit/vault appkit-vault
+```
+
+Start it on macOS and Linux:
+
+```bash
+docker run -d --name appkit-vault -p 127.0.0.1:8443:8443 \
+  -e VAULT_GITHUB_CLIENT_ID=<client id> \
+  -v "$HOME/.config/appkit-vault/data:/data" \
+  -v "$HOME/.config/appkit-vault/keys:/keys" \
+  -v "$HOME/.config/appkit/vault-certs:/certs" \
+  appkit/vault
+```
+
+On Windows:
+
+```powershell
+docker run -d --name appkit-vault -p 127.0.0.1:8443:8443 `
+  -e VAULT_GITHUB_CLIENT_ID=<client id> `
+  -v "$HOME\.config\appkit-vault\data:/data" `
+  -v "$HOME\.config\appkit-vault\keys:/keys" `
+  -v "$HOME\.config\appkit\vault-certs:/certs" `
+  appkit/vault
+```
+
+> [!IMPORTANT]
+> In a container the vault listens on all addresses. Always publish the port on `127.0.0.1` as shown. Outside a container, `serve --host` refuses non-loopback addresses.
+
+The passphrase lives in the keys volume, so keep it apart from the data volume, see [What is protected](settings.md#what-is-protected).
+
 ## Next steps
 
-- [Use the vault](use.md) from an application or in the browser.
-- [Reach the vault from a container](containers.md).
+[Use the vault](use.md) from an application, the command line or the browser.

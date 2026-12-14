@@ -1,38 +1,50 @@
 ---
 sources:
   - appkit_vault/ui/
+  - appkit_vault/cli.py
   - appkit_vault/api/
 ---
 
 # Use the vault
 
-Applications and the `appkit-secrets` command use the Key Vault API. People use the web interface.
+Applications use the Key Vault API. People use the web interface or the `appkit-vault` command line.
 
 ## From an application
 
-`appkit-commons[azure,cli]` has the client and the `appkit-secrets` command.
+Any Azure Key Vault client works. Point it at `https://localhost:8443`, sign in with the GitHub device flow of the vault, pass the CA in `~/.config/appkit/vault-certs/ca.pem`, and turn off the Key Vault challenge check. [Use it as a local Azure Key Vault](azure-key-vault.md) shows how for Python, .NET, JavaScript and plain HTTP.
+
+- A login lasts 30 days from its last use. The access token lasts one hour; renew it with the refresh token.
+- To keep projects apart in one vault, give the secret names of each project their own prefix, e.g. `myapp-db-password`.
+- From a container, use the [URL for your runtime](index.md#reach-the-vault-from-a-container).
+
+## From the command line
+
+`add`, `update`, `delete` and `list` work on the local store directly. It needs no sign in, and the vault does not have to run.
+
+| To | Run |
+|---|---|
+| Add a secret | `appkit-vault add <name>` |
+| Add a new version | `appkit-vault update <name>` |
+| Delete a secret | `appkit-vault delete <name>` |
+| List the names | `appkit-vault list` |
+
+`add` and `update` ask for the value with a hidden prompt, or read it from stdin:
 
 ```bash
-export SECRET_PROVIDER=appkit_vault
-export APPKIT_VAULT_CA_BUNDLE="$HOME/.config/appkit/vault-certs/ca.pem"
-# APPKIT_VAULT_URL defaults to https://localhost:8443
-appkit-secrets login
-appkit-secrets list
+openssl rand -hex 32 | appkit-vault add session-key --content-type text/plain
 ```
 
-On Windows:
+The value never goes on the command line, so it stays out of your shell history. `update` keeps the content type and tags of the current version. A deleted secret can be recovered or purged in the web interface.
 
-```powershell
-$env:SECRET_PROVIDER = "appkit_vault"
-$env:APPKIT_VAULT_CA_BUNDLE = "$HOME\.config\appkit\vault-certs\ca.pem"
-appkit-secrets login
-appkit-secrets list
+### Tab completion
+
+Install completion for your shell (zsh, bash, fish or PowerShell) once, then open a new terminal:
+
+```bash
+appkit-vault --install-completion
 ```
 
-- `SECRET_PROVIDER=azure` with `AZURE_KEY_VAULT_URL=https://localhost:8443` works the same. A real `*.vault.azure.net` URL keeps using your Azure login.
-- Both provider names share one login for the same vault. A login lasts 30 days from its last use.
-- To keep projects apart in one vault, give each its own `SECRET_NAMESPACE`.
-- Without `appkit-commons`, see [Use it as a local Azure Key Vault](azure-key-vault.md).
+Tab then completes commands and options, and the secret names for `update` and `delete`. Completion reads only the names, so it never unlocks the store or asks for a passphrase. `appkit-vault --show-completion` prints the script instead, if you want to add it to your shell setup yourself.
 
 ## Sign in to the web interface
 
@@ -59,7 +71,7 @@ The **Secrets** page lists every secret with status, content type and dates. It 
 | To | Do this |
 |---|---|
 | Find a secret | Search by name. |
-| Create a secret | **Generate/Import**. Only name and value are required. |
+| Create a secret | **Add secret** in the menu bar. Only name and value are required. |
 | Add a version | **New version**. |
 | Edit a version | Change enabled, dates, content type or tags. |
 | See a value | **Show** (hides again after 30 seconds) or **Copy**. |

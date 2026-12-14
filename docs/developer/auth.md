@@ -8,12 +8,12 @@ sources:
 
 ## GitHub device flow
 
-The vault supports only the GitHub device flow. The CLI and the web interface use the same `LoginService` in `auth/flows.py`.
+The vault supports only the GitHub device flow. API clients and the web interface use the same `LoginService` in `auth/flows.py`.
 
 ```mermaid
 sequenceDiagram
   actor Dev as Developer
-  participant CLI as appkit-secrets
+  participant CLI as Client
   participant Vault
   participant GitHub
   CLI->>Vault: POST /auth/device

@@ -1,4 +1,5 @@
-// Confirm dialogs, hiding revealed values and copying without showing them.
+// Confirm dialogs, clearing the search, hiding revealed values and copying
+// without showing them.
 (() => {
   const HIDE_AFTER_MS = 30000;
   const MASK = "••••••••";
@@ -30,6 +31,15 @@
     const data = await response.json();
     return new Blob([data.value], { type: "text/plain" });
   };
+
+  document.addEventListener("click", (event) => {
+    const clear = event.target.closest("[data-clear]");
+    const input = clear?.parentElement.querySelector("input");
+    if (!input) return;
+    input.value = "";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.focus();
+  });
 
   document.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-copy]");

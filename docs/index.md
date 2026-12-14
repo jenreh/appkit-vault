@@ -23,23 +23,23 @@ features:
   - icon: "lucide:lock"
     title: Encrypted on disk
     details: Every value is encrypted with AES-256-GCM. The vault generates the passphrase and never shows it.
-    link: /user/security
-    linkText: Security
+    link: /user/settings#encryption
+    linkText: Encryption
   - icon: "lucide:user-check"
     title: Sign in with GitHub
     details: No passwords. You sign in with the GitHub device flow, and an allow list decides who may.
-    link: /user/settings
-    linkText: Settings and access
+    link: /user/settings#who-may-sign-in
+    linkText: Who may sign in
   - icon: "lucide:container"
     title: Local only
     details: It listens on 127.0.0.1 only. Containers on the same machine can still reach it.
-    link: /user/containers
+    link: /user/#containers
     linkText: Containers
 ---
 
 # appkit-vault
 
-A secret store for development, not for production. Applications read it through `appkit-commons` with `SECRET_PROVIDER=appkit_vault` or `SECRET_PROVIDER=azure`, using the same client as a real Azure Key Vault.
+A secret store for development, not for production. Applications read it with any Azure Key Vault client, the same way they read a real Azure Key Vault.
 
 ![The Secrets page of the web interface](user/images/secrets.png)
 

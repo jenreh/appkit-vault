@@ -21,24 +21,7 @@ Every client must handle three differences:
 
 ## Get an access token
 
-### With appkit-commons
-
-In Python, `appkit-commons[azure,cli]` handles all three. Sign in once with `appkit-secrets login`, then:
-
-```python
-from appkit_commons.configuration.secret_backends.appkit_vault import (
-    create_appkit_vault_client,
-)
-
-client = create_appkit_vault_client("https://localhost:8443")
-print(client.get_secret("db-password").value)
-```
-
-It returns a normal `SecretClient` that reads the CA from `APPKIT_VAULT_CA_BUNDLE`, skips the challenge check and renews the token. See [Use the vault](use.md).
-
-### With the device flow
-
-Any other client uses the GitHub device flow of the vault.
+Clients sign in with the GitHub device flow of the vault.
 
 > [!NOTE]
 > On Windows, run `curl.exe` in PowerShell, put each command on one line, and write the CA path as `"$HOME\.config\appkit\vault-certs\ca.pem"`.
@@ -116,7 +99,7 @@ client.set_secret("db-password", "s3cret")
 print(client.get_secret("db-password").value)
 ```
 
-This token expires after one hour. Long running programs should renew it, or use `appkit-commons`.
+This token expires after one hour. Long running programs should renew it with the refresh token, see [Get an access token](#get-an-access-token).
 
 ### .NET
 
@@ -205,5 +188,5 @@ Different:
 | Lists | At most 25 items per page. `maxresults` must be 1 to 25. |
 | Names | Match `[0-9a-zA-Z-]{1,127}`, compared without case. |
 | Values and tags | A value has at most 25 KiB. A version has at most 15 tags, each name or value at most 512 characters. |
-| Vaults | The server is one vault. Separate projects with a name prefix, e.g. `SECRET_NAMESPACE` in `appkit-commons`. |
+| Vaults | The server is one vault. Separate projects with a name prefix, e.g. `myapp-db-password`. |
 | Throttling | None. The vault never answers `429`. |

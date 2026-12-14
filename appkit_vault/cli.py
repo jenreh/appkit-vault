@@ -1,4 +1,4 @@
-"""`appkit-vault serve | rotate-key | healthcheck | agent`."""
+"""The `appkit-vault` command line."""
 
 import ipaddress
 import logging
@@ -11,20 +11,26 @@ from typing import Annotated, NoReturn
 import httpx2
 import typer
 import uvicorn
+from sqlalchemy.exc import SQLAlchemyError
 
 from appkit_vault import agent
 from appkit_vault.config import VaultSettings
 from appkit_vault.crypto.keyring import KeyringError
-from appkit_vault.factory import create_app, open_keyring
+from appkit_vault.factory import create_app, open_keyring, open_store
 from appkit_vault.files import ensure_dir
 from appkit_vault.storage.database import Database
+from appkit_vault.storage.secrets import (
+    SecretError,
+    SecretProperties,
+    SecretService,
+    secret_names,
+)
 from appkit_vault.tls import ensure_tls
 
 app = typer.Typer(
     name="appkit-vault",
     help="Local, Azure Key Vault compatible secret store. Development use only.",
     no_args_is_help=True,
-    add_completion=False,
 )
 app.add_typer(agent.app, name="agent")
 
@@ -44,13 +50,20 @@ def _fail(message: str) -> NoReturn:
     raise typer.Exit(1)
 
 
-def _settings(data_dir: Path | None) -> VaultSettings:
+def _locate(data_dir: Path | None) -> VaultSettings:
+    """The settings for `data_dir`, without creating anything."""
     if data_dir is None:
         return VaultSettings()
-    base = ensure_dir(data_dir.expanduser())
+    base = data_dir.expanduser()
     return VaultSettings(
         data_dir=base / "data", keys_dir=base / "keys", certs_dir=base / "certs"
     )
+
+
+def _settings(data_dir: Path | None) -> VaultSettings:
+    if data_dir is not None:
+        ensure_dir(data_dir.expanduser())
+    return _locate(data_dir)
 
 
 CONTAINER_MARKERS = (Path("/.dockerenv"), Path("/run/.containerenv"))
@@ -153,6 +166,100 @@ def healthcheck(data_dir: DataDir = None, port: Port = 8443) -> None:
         response.raise_for_status()
     except (httpx2.HTTPError, OSError) as exc:
         _fail(f"unhealthy ({type(exc).__name__})")
+
+
+NAME_HELP = "Secret name: letters, digits, '-'."
+STORE_ERRORS = (SecretError, KeyringError, ValueError, OSError)
+
+
+def _complete_secret_name(ctx: typer.Context, incomplete: str) -> list[str]:
+    """Live secret names; completion stays quiet when there is no store."""
+    try:
+        path = _locate(ctx.params.get("data_dir")).database_path
+        if not path.is_file():
+            return []
+        names = secret_names(Database(path))
+    except (*STORE_ERRORS, SQLAlchemyError):
+        return []
+    return [name for name in names if name.startswith(incomplete)]
+
+
+Name = Annotated[str, typer.Argument(help=NAME_HELP)]
+ExistingName = Annotated[
+    str, typer.Argument(help=NAME_HELP, autocompletion=_complete_secret_name)
+]
+ContentType = Annotated[
+    str | None, typer.Option("--content-type", help="Content type of the value.")
+]
+
+
+def _secrets(data_dir: Path | None) -> SecretService:
+    """The secret store on disk; the server need not run."""
+    settings = _settings(data_dir)
+    if not settings.database_path.is_file():
+        _fail(f"No secret store in {settings.data_dir}; start the vault once.")
+    return SecretService(*open_store(settings))
+
+
+def _read_value() -> str:
+    """A hidden prompt on a terminal, else stdin, so values stay out of history."""
+    if sys.stdin.isatty():
+        return typer.prompt("Value", hide_input=True)
+    value = sys.stdin.read().removesuffix("\n").removesuffix("\r")
+    if not value:
+        _fail("The value is empty.")
+    return value
+
+
+@app.command("add")
+def secret_add(
+    name: Name, content_type: ContentType = None, data_dir: DataDir = None
+) -> None:
+    """Add a new secret. The value comes from stdin or a hidden prompt."""
+    try:
+        service = _secrets(data_dir)
+        service.create(name, _read_value(), SecretProperties(content_type))
+    except STORE_ERRORS as exc:
+        _fail(str(exc))
+    typer.echo(f"Added secret {name}.")
+
+
+@app.command("update")
+def secret_update(
+    name: ExistingName, content_type: ContentType = None, data_dir: DataDir = None
+) -> None:
+    """Add a new version; content type and tags carry over unless given."""
+    try:
+        service = _secrets(data_dir)
+        current = service.properties(name).properties
+        properties = SecretProperties(
+            content_type=content_type or current.content_type, tags=current.tags
+        )
+        service.set(name, _read_value(), properties)
+    except STORE_ERRORS as exc:
+        _fail(str(exc))
+    typer.echo(f"Updated secret {name}.")
+
+
+@app.command("delete")
+def secret_delete(name: ExistingName, data_dir: DataDir = None) -> None:
+    """Delete a secret; recover or purge it in the web interface."""
+    try:
+        _secrets(data_dir).delete(name)
+    except STORE_ERRORS as exc:
+        _fail(str(exc))
+    typer.echo(f"Deleted secret {name}.")
+
+
+@app.command("list")
+def secret_list(data_dir: DataDir = None) -> None:
+    """List the names of all secrets, never their values."""
+    try:
+        records = _secrets(data_dir).list_secrets()
+    except STORE_ERRORS as exc:
+        _fail(str(exc))
+    for record in records:
+        typer.echo(record.name)
 
 
 def main() -> None:

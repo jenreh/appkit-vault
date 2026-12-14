@@ -131,23 +131,55 @@ def test_device_poll_belongs_to_one_browser(vault: Vault) -> None:
     assert "HX-Redirect" not in stolen.headers
 
 
-def test_list_search_sort_paging_without_values(ui: Ui) -> None:
+ADD_LINK = re.compile(
+    r'<header class="bar">.*<a [^>]*href="/ui/new"[^>]*>.*Add secret.*</header>', re.S
+)
+
+
+@pytest.mark.parametrize("path", ["/ui", "/ui/deleted", "/ui/new"])
+def test_add_secret_is_in_the_menu_bar(ui: Ui, path: str) -> None:
+    page = ui.get(path).text
+
+    assert ADD_LINK.search(page), page
+    assert page.count('href="/ui/new"') == 1
+
+
+def test_signed_out_menu_bar_has_no_add_secret(vault: Vault) -> None:
+    assert "/ui/new" not in vault.client.get("/ui/login").text
+
+
+def test_list_search_sort_without_paging_or_values(ui: Ui) -> None:
     for index in range(30):
         ui.create(f"secret-{index:02}")
 
-    first = ui.get("/ui")
-    second = ui.get("/ui?page=2")
+    listed = ui.get("/ui")
     found = ui.get("/ui?q=secret-07")
     reverse = ui.get("/ui?sort=name&order=desc")
 
-    assert "secret-00" in first.text
-    assert "secret-29" not in first.text
-    assert "secret-29" in second.text
+    assert "secret-00" in listed.text
+    assert "secret-29" in listed.text
+    assert 'class="pager"' not in listed.text
     assert "secret-07" in found.text
     assert "secret-08" not in found.text
     assert reverse.text.index("secret-29") < reverse.text.index("secret-20")
     assert ui.get("/ui?sort=updated").status_code == 200
-    assert VALUE not in first.text + second.text + found.text
+    assert VALUE not in listed.text + found.text
+
+
+SEARCH_FORM = re.compile(r'<form [^>]*class="search"[^>]*>.*?</form>', re.S)
+
+
+def test_list_search_runs_while_typing_and_can_be_cleared(ui: Ui) -> None:
+    page = ui.get("/ui").text
+    form = found(SEARCH_FORM, page).group(0)
+
+    assert 'hx-get="/ui"' in form
+    assert 'hx-select="#secrets-table"' in form
+    assert 'hx-target="#secrets-table"' in form
+    assert 'hx-trigger="input changed delay:300ms, submit"' in form
+    assert 'minlength="2"' in form
+    assert re.search(r'<button type="button"[^>]*data-clear[^>]*>', form), form
+    assert 'id="secrets-table"' in page
 
 
 def test_create_show_and_copy(ui: Ui) -> None:
