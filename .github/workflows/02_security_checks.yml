@@ -52,7 +52,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.8"
+          version: "0.14.0"
 
       - name: Audit uv.lock against known vulnerabilities
         run: uv audit --frozen
@@ -69,7 +69,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.8"
+          version: "0.14.0"
 
       - name: Run ruff's security rules
         run: uvx ruff@0.17.5 check --select S --ignore S101 .
