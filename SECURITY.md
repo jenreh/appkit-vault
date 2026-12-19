@@ -19,9 +19,10 @@ this repository, or contact the maintainers directly.
 
 - [ ] Keep production secrets in a secret manager, not in files on the host.
 - [ ] Run the service as an unprivileged user.
-- [ ] Check the GitHub baseline: `scripts/github_publish.py` (or `python scripts/github_harden.py`
-      for an existing repo) sets up branch protection with the `02 Security checks` jobs
-      required, Dependabot, secret scanning with push protection, a CodeQL merge gate,
-      AI Scan and private vulnerability reporting. Its output lists what your plan does
-      not support, and the settings to turn on by hand (malware alerts, automatic
-      dependency submission, scan for AI applications).
+- [ ] Check that the rulesets in [BRANCHING.md](BRANCHING.md#github-rulesets) are active, with
+      the `02 Security checks` jobs required and the CodeQL merge gate on.
+- [ ] Check the security settings of the GitHub repository. Not every plan has all of them.
+      These should be on: Dependabot alerts and security updates, malware alerts, automatic
+      dependency submission, secret scanning with push protection, AI Scan (also for AI
+      applications) and private vulnerability reporting. CodeQL default setup should be off,
+      because `.github/workflows/03_codeql.yml` runs CodeQL.
