@@ -26,8 +26,8 @@ jobs:
       # The checksum comes from checksums.txt of the same GitHub release.
       - name: Install betterleaks
         env:
-          BETTERLEAKS_VERSION: "1.10.1"
-          BETTERLEAKS_SHA256: c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e
+          BETTERLEAKS_VERSION: "2.0.3"
+          BETTERLEAKS_SHA256: 08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac
         run: |
           archive="betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
           curl -fsSLo "$archive" "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/${archive}"
@@ -35,8 +35,10 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" betterleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
+      # Findings print by default. Do not add -v: in v2 it sends found credentials to
+      # their providers to validate them.
       - name: Scan the full git history
-        run: betterleaks git . --config .betterleaks.toml --redact --no-banner --verbose
+        run: betterleaks git . --config .betterleaks.toml --redact --no-banner
 
   dependencies:
     name: Audit locked dependencies

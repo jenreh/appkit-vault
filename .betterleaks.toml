@@ -1,15 +1,13 @@
 # Betterleaks config for this project.
 #
-# Pinned to the Betterleaks v1 line (see .pre-commit-config.yaml). Betterleaks never loads
-# this file on its own, so the pre-commit hook and the CI job pass `--config` explicitly.
-#
-# The expressions below only use helpers that v1 and v2 share (`matchesAny`), so the file
-# keeps working after an upgrade to Betterleaks v2.
+# Written for Betterleaks v2 (see .pre-commit-config.yaml). Betterleaks never loads this
+# file on its own, so the pre-commit hook and the CI job pass `--config` explicitly.
 #
 # How to handle a finding:
 #   - Real secret: remove it, rotate it, and rewrite history if it was pushed.
 #   - False positive on one line: add a `betterleaks:allow` comment to that line.
-#   - False positive you cannot annotate: add its fingerprint to `.betterleaksignore`.
+#   - False positive you cannot annotate: add its fingerprint to `.betterleaksignore`
+#     and pass `--ignore-file .betterleaksignore` in the hook and the CI job.
 #   - Whole class of false positives: extend the filters below, as narrowly as possible.
 # Every filter hides findings, so prefer the first three options over widening a filter.
 

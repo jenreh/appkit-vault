@@ -36,7 +36,7 @@ repos:
         exclude: ^tests/vault_testkit\.py$
   # Every rev is a commit SHA, so a moved tag cannot change the hook code. Dependabot
   # proposes updates after a cooldown; do not run `pre-commit autoupdate` blindly.
-  # Betterleaks stays on the stable v1 line (keep it in sync with the CI job).
+  # Keep the Betterleaks version in sync with the CI job.
   - repo: https://github.com/betterleaks/betterleaks
     rev: v2.0.3
     hooks:
