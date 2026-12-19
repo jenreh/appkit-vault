@@ -11,7 +11,7 @@ For people who change the vault. To install and use it, see the [user guide](../
 
 ## Set up a checkout
 
-You need `uv` and `task`.
+You need [`uv`](https://docs.astral.sh/uv/getting-started/installation/) and [`task`](https://taskfile.dev/installation/).
 
 ```bash
 git clone https://github.com/jenreh/appkit-vault.git
@@ -34,7 +34,7 @@ task init
 | `task audit` | Checks the locked dependencies for known vulnerabilities. |
 | `task pre-commit` | Runs every pre-commit hook on every file, including `betterleaks`. |
 | `task tool:install` | Installs this checkout as the `appkit-vault` command, so changes take effect without a new install. |
-| `task trust` | Trusts the CA of the vault in the macOS login keychain. On Windows and Linux, follow [Trust the certificate](../user/index.md#trust-the-certificate) instead. |
+| `task trust` | Runs `appkit-vault trust` from this checkout. See [The certificate](../user/run.md#the-certificate). |
 
 > [!NOTE]
 > `task serve` uses the same `vault.env` and data as an installed vault, and the same port 8443. Run `appkit-vault agent uninstall` first.

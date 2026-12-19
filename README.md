@@ -21,28 +21,18 @@ uv tool install appkit-vault
 mkdir -p ~/.config/appkit-vault
 echo "VAULT_GITHUB_CLIENT_ID=<client id of a GitHub OAuth app with Device Flow>" >> ~/.config/appkit-vault/vault.env
 appkit-vault agent install
+appkit-vault trust   # let your browsers accept the certificate
 ```
 
 Point any Azure Key Vault client at `https://localhost:8443` and sign in with
-the GitHub device flow of the vault. The
-[user guide](https://github.com/jenreh/appkit-vault/blob/main/docs/user/index.md) covers setup, container access, the web
-interface and the threat model. The [developer guide](https://github.com/jenreh/appkit-vault/blob/main/docs/developer/index.md)
-explains the code and the tests.
+the GitHub device flow of the vault.
 
-## Project Initialization
+![Applications and browsers reach the vault on localhost, and it keeps the secrets encrypted on disk](docs/diagrams/overview.svg)
 
-Before initializing the project, install these required tools:
+## Documentation
 
-1. `uv`: [installation instructions](https://docs.astral.sh/uv/getting-started/installation/)
-2. `task`: [installation instructions](https://taskfile.dev/installation/)
-
-After both tools are installed, run:
-
-```sh
-task init
-```
-
-This installs the required Python version, syncs dependencies, and installs the pre-commit hooks.
+- The [user guide](https://github.com/jenreh/appkit-vault/blob/main/docs/user/index.md) covers setup, containers, the web interface and security.
+- The [developer guide](https://github.com/jenreh/appkit-vault/blob/main/docs/developer/index.md) covers how to set up a checkout, the code and the tests.
 
 ## Security
 

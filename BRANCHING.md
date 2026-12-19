@@ -31,10 +31,12 @@ The default branch and `develop` are allowed as well.
 
 ## GitHub Rulesets
 
-The rulesets are kept as code in `.github/rulesets/`, and `scripts/github_harden.py`
-applies them (with the security settings). `scripts/github_publish.py` runs it when it
-creates the repository. GitHub shows them under Settings → Rules → Rulesets; run the
-script again after you change a JSON file.
+The rulesets are kept as code in `.github/rulesets/`. GitHub does not read these files
+by itself. After you change one, apply it by hand under Settings → Rules → Rulesets, e.g.
+by importing the JSON file and deleting the old ruleset.
+
+The files do not contain the required `02 Security checks` jobs and the CodeQL merge gate.
+Add both to "Protect branch via PR" in the GitHub settings after an import.
 
 **Protect branch via PR** (default branch):
 

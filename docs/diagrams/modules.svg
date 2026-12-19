@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 540" width="760" height="540" role="img" aria-labelledby="title desc">
+  <title id="title">Modules of appkit-vault</title>
+  <desc id="desc">The command line starts the factory, which builds the web application. The guard sits in front of ui, auth and api. All three use storage, and storage uses crypto.</desc>
+  <style>
+    .bg { fill: #f7f8fb; }
+    .zone { fill: #eceef6; stroke: #cfd4e4; stroke-dasharray: 5 4; }
+    .box { fill: #ffffff; stroke: #cfd4e4; stroke-width: 1.2; }
+    .main { fill: #e6eafb; stroke: #5367c4; stroke-width: 1.4; }
+    .stop { fill: #fdecea; stroke: #c9584f; stroke-width: 1.2; }
+    .line { fill: none; stroke: #66708c; stroke-width: 1.5; }
+    .life { stroke: #cfd4e4; stroke-width: 1.5; }
+    .dash { stroke-dasharray: 5 4; }
+    .bad { stroke: #c9584f; }
+    .tip { fill: #66708c; }
+    .tip-bad { fill: #c9584f; }
+    text { font: 13px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #59627c; }
+    .title { font-size: 15px; font-weight: 600; fill: #1f2538; }
+    .label { font-size: 12.5px; fill: #3f4863; }
+    .zone-name { font-size: 12.5px; font-weight: 600; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .red { fill: #a83c34; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1c1e26; }
+      .zone { fill: #222530; stroke: #434a60; }
+      .box { fill: #2a2e3b; stroke: #4a5169; }
+      .main { fill: #2e3655; stroke: #8c9cf0; }
+      .stop { fill: #41292a; stroke: #e0827a; }
+      .line { stroke: #9aa3bd; }
+      .life { stroke: #434a60; }
+      .bad { stroke: #e0827a; }
+      .tip { fill: #9aa3bd; }
+      .tip-bad { fill: #e0827a; }
+      text { fill: #a9b1c7; }
+      .title { fill: #eceef6; }
+      .label { fill: #cdd3e3; }
+      .red { fill: #f0a099; }
+    }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="bg" width="760" height="540" rx="14"/>
+  <rect class="zone" x="400" y="20" width="340" height="100" rx="12"/>
+  <text x="414" y="42" class="zone-name">Setup of this machine</text>
+  <rect class="box" x="20" y="46" width="300" height="54" rx="8"/>
+  <text x="170" y="69" class="title" text-anchor="middle">cli.py</text>
+  <text x="170" y="88" text-anchor="middle">the appkit-vault command</text>
+  <rect class="box" x="414" y="52" width="98" height="54" rx="8"/>
+  <text x="463" y="75" class="title" text-anchor="middle">agent/</text>
+  <text x="463" y="94" text-anchor="middle">background</text>
+  <rect class="box" x="521" y="52" width="98" height="54" rx="8"/>
+  <text x="570" y="75" class="title" text-anchor="middle">trust.py</text>
+  <text x="570" y="94" text-anchor="middle">browsers</text>
+  <rect class="box" x="628" y="52" width="98" height="54" rx="8"/>
+  <text x="677" y="75" class="title" text-anchor="middle">tls.py</text>
+  <text x="677" y="94" text-anchor="middle">certificates</text>
+  <path class="line" d="M320 73 L400 73" marker-end="url(#tip)"/>
+  <rect class="box" x="20" y="136" width="300" height="54" rx="8"/>
+  <text x="170" y="159" class="title" text-anchor="middle">factory.py</text>
+  <text x="170" y="178" text-anchor="middle">builds and connects the parts</text>
+  <path class="line" d="M170 100 L170 136" marker-end="url(#tip)"/>
+  <rect class="zone" x="20" y="222" width="720" height="170" rx="12"/>
+  <text x="34" y="244" class="zone-name">Web application</text>
+  <path class="line" d="M170 190 L170 222" marker-end="url(#tip)"/>
+  <rect class="main" x="36" y="256" width="688" height="40" rx="8"/>
+  <text x="380" y="281" class="title" text-anchor="middle">guard.py: checks every request first</text>
+  <rect class="box" x="36" y="324" width="190" height="54" rx="8"/>
+  <text x="131" y="347" class="title" text-anchor="middle">ui/</text>
+  <text x="131" y="366" text-anchor="middle">web interface</text>
+  <rect class="box" x="285" y="324" width="190" height="54" rx="8"/>
+  <text x="380" y="347" class="title" text-anchor="middle">auth/</text>
+  <text x="380" y="366" text-anchor="middle">sign in, tokens</text>
+  <rect class="box" x="534" y="324" width="190" height="54" rx="8"/>
+  <text x="629" y="347" class="title" text-anchor="middle">api/</text>
+  <text x="629" y="366" text-anchor="middle">Key Vault REST API</text>
+  <path class="line" d="M131 296 L131 324" marker-end="url(#tip)"/>
+  <path class="line" d="M131 378 L131 420" marker-end="url(#tip)"/>
+  <path class="line" d="M380 296 L380 324" marker-end="url(#tip)"/>
+  <path class="line" d="M380 378 L380 420" marker-end="url(#tip)"/>
+  <path class="line" d="M629 296 L629 324" marker-end="url(#tip)"/>
+  <path class="line" d="M629 378 L629 420" marker-end="url(#tip)"/>
+  <path class="line" d="M226 351 L285 351" marker-end="url(#tip)"/>
+  <path class="line" d="M534 351 L475 351" marker-end="url(#tip)"/>
+  <rect class="box" x="20" y="420" width="720" height="40" rx="8"/>
+  <text x="380" y="445" class="title" text-anchor="middle">storage/: secrets, logins and sessions in SQLite</text>
+  <path class="line" d="M380 460 L380 484" marker-end="url(#tip)"/>
+  <rect class="box" x="20" y="484" width="720" height="40" rx="8"/>
+  <text x="380" y="509" class="title" text-anchor="middle">crypto/: encryption and passphrase</text>
+</svg>

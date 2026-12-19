@@ -1,7 +1,9 @@
 ---
+outline: [2, 3]
 sources:
   - appkit_vault/ui/
   - appkit_vault/cli.py
+  - appkit_vault/trust.py
   - appkit_vault/api/
 ---
 
@@ -11,15 +13,15 @@ Applications use the Key Vault API. People use the web interface or the `appkit-
 
 ## From an application
 
-Any Azure Key Vault client works. Point it at `https://localhost:8443`, sign in with the GitHub device flow of the vault, pass the CA in `~/.config/appkit/vault-certs/ca.pem`, and turn off the Key Vault challenge check. [Use it as a local Azure Key Vault](azure-key-vault.md) shows how for Python, .NET, JavaScript and plain HTTP.
+Any Azure Key Vault client works. [Use it as a local Azure Key Vault](azure-key-vault.md) shows how for Python, .NET, JavaScript and plain HTTP. From a container, use the [URL for your runtime](containers.md#reach-the-vault-from-a-container).
 
-- A login lasts 30 days from its last use. The access token lasts one hour; renew it with the refresh token.
-- To keep projects apart in one vault, give the secret names of each project their own prefix, e.g. `myapp-db-password`.
-- From a container, use the [URL for your runtime](index.md#reach-the-vault-from-a-container).
+To keep projects apart in one vault, give the secret names of each project their own prefix, e.g. `myapp-db-password`.
 
 ## From the command line
 
-`add`, `update`, `delete` and `list` work on the local store directly. It needs no sign in, and the vault does not have to run.
+### Manage secrets in the terminal
+
+`add`, `update`, `delete` and `list` work on the local store directly. They need no sign in, and the vault does not have to run.
 
 | To | Run |
 |---|---|
@@ -34,7 +36,18 @@ Any Azure Key Vault client works. Point it at `https://localhost:8443`, sign in 
 openssl rand -hex 32 | appkit-vault add session-key --content-type text/plain
 ```
 
-The value never goes on the command line, so it stays out of your shell history. `update` keeps the content type and tags of the current version. A deleted secret can be recovered or purged in the web interface.
+The value never goes on the command line, so it stays out of your shell history. `update` keeps the content type and tags of the current version. You can [recover or purge](#recover-or-purge-a-deleted-secret) a deleted secret in the web interface.
+
+### Set up and check the vault
+
+| To | Run |
+|---|---|
+| Make your browsers accept the certificate | `appkit-vault trust`, see [The certificate](run.md#the-certificate) |
+| Run the vault in this terminal or in the background | `appkit-vault serve` or `appkit-vault agent install`, see [Run the vault](run.md#start-and-stop) |
+| Check the vault and container access | `appkit-vault doctor` |
+| Replace the passphrase | `appkit-vault rotate-key`, see [Encryption](settings.md#encryption) |
+
+Add `--help` to any command to see its options.
 
 ### Tab completion
 
@@ -66,7 +79,7 @@ A web session ends after 8 hours without use.
 
 The **Secrets** page lists every secret with status, content type and dates. It never shows values.
 
-![The Secrets page with a list of secrets](images/secrets.png)
+![The Secrets page with a list of secrets](images/secret-list.png)
 
 | To | Do this |
 |---|---|
@@ -84,6 +97,10 @@ Click a secret to see its versions, newest first.
 ![The form to create a secret](images/create-secret.png)
 
 ## Recover or purge a deleted secret
+
+A deleted secret stays in the vault until you purge it. Until then, you cannot use its name for a new secret.
+
+![A secret is active, then deleted. From there you can recover it or purge it for good](../diagrams/secret-lifecycle.svg)
 
 Open **Deleted secrets**. **Recover** brings a secret back. **Purge** removes it for good and asks you to type its name.
 

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 372" width="760" height="372" role="img" aria-labelledby="title desc">
+  <title id="title">How appkit-vault fits together</title>
+  <desc id="desc">Applications and browsers talk to the vault on localhost over HTTPS. The vault checks the sign in with GitHub and keeps the secrets encrypted on disk. The command line works on the store directly.</desc>
+  <style>
+    .bg { fill: #f7f8fb; }
+    .zone { fill: #eceef6; stroke: #cfd4e4; stroke-dasharray: 5 4; }
+    .box { fill: #ffffff; stroke: #cfd4e4; stroke-width: 1.2; }
+    .main { fill: #e6eafb; stroke: #5367c4; stroke-width: 1.4; }
+    .stop { fill: #fdecea; stroke: #c9584f; stroke-width: 1.2; }
+    .line { fill: none; stroke: #66708c; stroke-width: 1.5; }
+    .life { stroke: #cfd4e4; stroke-width: 1.5; }
+    .dash { stroke-dasharray: 5 4; }
+    .bad { stroke: #c9584f; }
+    .tip { fill: #66708c; }
+    .tip-bad { fill: #c9584f; }
+    text { font: 13px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #59627c; }
+    .title { font-size: 15px; font-weight: 600; fill: #1f2538; }
+    .label { font-size: 12.5px; fill: #3f4863; }
+    .zone-name { font-size: 12.5px; font-weight: 600; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .red { fill: #a83c34; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1c1e26; }
+      .zone { fill: #222530; stroke: #434a60; }
+      .box { fill: #2a2e3b; stroke: #4a5169; }
+      .main { fill: #2e3655; stroke: #8c9cf0; }
+      .stop { fill: #41292a; stroke: #e0827a; }
+      .line { stroke: #9aa3bd; }
+      .life { stroke: #434a60; }
+      .bad { stroke: #e0827a; }
+      .tip { fill: #9aa3bd; }
+      .tip-bad { fill: #e0827a; }
+      text { fill: #a9b1c7; }
+      .title { fill: #eceef6; }
+      .label { fill: #cdd3e3; }
+      .red { fill: #f0a099; }
+    }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="bg" width="760" height="372" rx="14"/>
+  <rect class="zone" x="20" y="100" width="720" height="252" rx="12"/>
+  <text x="34" y="122" class="zone-name">Your machine</text>
+  <rect class="box" x="290" y="20" width="180" height="50" rx="8"/>
+  <text x="380" y="41" class="title" text-anchor="middle">GitHub</text>
+  <text x="380" y="60" text-anchor="middle">confirms who you are</text>
+  <rect class="box" x="40" y="140" width="180" height="54" rx="8"/>
+  <text x="130" y="163" class="title" text-anchor="middle">Your application</text>
+  <text x="130" y="182" text-anchor="middle">Azure SDK or REST</text>
+  <rect class="box" x="40" y="212" width="180" height="54" rx="8"/>
+  <text x="130" y="235" class="title" text-anchor="middle">Your browser</text>
+  <text x="130" y="254" text-anchor="middle">web interface</text>
+  <rect class="box" x="40" y="284" width="180" height="48" rx="8"/>
+  <text x="130" y="304" class="title" text-anchor="middle">Your terminal</text>
+  <text x="130" y="323" text-anchor="middle">appkit-vault add</text>
+  <rect class="main" x="290" y="140" width="180" height="126" rx="8"/>
+  <text x="380" y="190" class="title" text-anchor="middle">appkit-vault</text>
+  <text x="380" y="209" text-anchor="middle">https://localhost:8443</text>
+  <text x="380" y="227" text-anchor="middle">checks every request</text>
+  <rect class="box" x="560" y="140" width="160" height="192" rx="8"/>
+  <text x="640" y="223" class="title" text-anchor="middle">Secret store</text>
+  <text x="640" y="242" text-anchor="middle">encrypted values</text>
+  <text x="640" y="260" text-anchor="middle">in SQLite</text>
+  <path class="line" d="M220 167 L290 167" marker-end="url(#tip)"/>
+  <text x="255" y="159" class="label" text-anchor="middle">HTTPS</text>
+  <path class="line" d="M220 239 L290 239" marker-end="url(#tip)"/>
+  <text x="255" y="231" class="label" text-anchor="middle">HTTPS</text>
+  <path class="line" d="M380 140 L380 70" marker-end="url(#tip)"/>
+  <text x="390" y="92" class="label">sign in</text>
+  <path class="line" d="M470 203 L560 203" marker-end="url(#tip)"/>
+  <text x="515" y="195" class="label" text-anchor="middle">read, write</text>
+  <path class="line" d="M220 308 L560 308" marker-end="url(#tip)"/>
+  <text x="390" y="300" class="label" text-anchor="middle">works without the server</text>
+</svg>

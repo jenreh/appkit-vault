@@ -1,5 +1,5 @@
-# CodeQL advanced setup. scripts/github_harden.py turns GitHub's CodeQL default setup
-# off, because GitHub rejects uploads from this workflow while default setup is on.
+# CodeQL advanced setup. Keep GitHub's CodeQL default setup off in the repository
+# settings, because GitHub rejects uploads from this workflow while it is on.
 # The default branch ruleset blocks merges with new high or critical CodeQL alerts,
 # so every pull request needs these results: do not add a paths filter.
 name: 03 CodeQL

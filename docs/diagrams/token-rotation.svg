@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" width="760" height="240" role="img" aria-labelledby="title desc">
+  <title id="title">Refresh tokens work once</title>
+  <desc id="desc">Each refresh gives a new refresh token and marks the old one as used. If a used token comes back, the vault ends the whole login.</desc>
+  <style>
+    .bg { fill: #f7f8fb; }
+    .zone { fill: #eceef6; stroke: #cfd4e4; stroke-dasharray: 5 4; }
+    .box { fill: #ffffff; stroke: #cfd4e4; stroke-width: 1.2; }
+    .main { fill: #e6eafb; stroke: #5367c4; stroke-width: 1.4; }
+    .stop { fill: #fdecea; stroke: #c9584f; stroke-width: 1.2; }
+    .line { fill: none; stroke: #66708c; stroke-width: 1.5; }
+    .life { stroke: #cfd4e4; stroke-width: 1.5; }
+    .dash { stroke-dasharray: 5 4; }
+    .bad { stroke: #c9584f; }
+    .tip { fill: #66708c; }
+    .tip-bad { fill: #c9584f; }
+    text { font: 13px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #59627c; }
+    .title { font-size: 15px; font-weight: 600; fill: #1f2538; }
+    .label { font-size: 12.5px; fill: #3f4863; }
+    .zone-name { font-size: 12.5px; font-weight: 600; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .red { fill: #a83c34; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1c1e26; }
+      .zone { fill: #222530; stroke: #434a60; }
+      .box { fill: #2a2e3b; stroke: #4a5169; }
+      .main { fill: #2e3655; stroke: #8c9cf0; }
+      .stop { fill: #41292a; stroke: #e0827a; }
+      .line { stroke: #9aa3bd; }
+      .life { stroke: #434a60; }
+      .bad { stroke: #e0827a; }
+      .tip { fill: #9aa3bd; }
+      .tip-bad { fill: #e0827a; }
+      text { fill: #a9b1c7; }
+      .title { fill: #eceef6; }
+      .label { fill: #cdd3e3; }
+      .red { fill: #f0a099; }
+    }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="tip-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip-bad" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="bg" width="760" height="240" rx="14"/>
+  <rect class="box" x="20" y="30" width="110" height="56" rx="8"/>
+  <text x="75" y="54" class="title" text-anchor="middle">Sign in</text>
+  <text x="75" y="73" text-anchor="middle">one login</text>
+  <rect class="box" x="200" y="30" width="140" height="56" rx="8"/>
+  <text x="270" y="54" class="title" text-anchor="middle">Token A</text>
+  <text x="270" y="73" text-anchor="middle">used</text>
+  <rect class="box" x="410" y="30" width="140" height="56" rx="8"/>
+  <text x="480" y="54" class="title" text-anchor="middle">Token B</text>
+  <text x="480" y="73" text-anchor="middle">used</text>
+  <rect class="main" x="620" y="30" width="120" height="56" rx="8"/>
+  <text x="680" y="54" class="title" text-anchor="middle">Token C</text>
+  <text x="680" y="73" text-anchor="middle">valid</text>
+  <path class="line" d="M130 58 L200 58" marker-end="url(#tip)"/>
+  <path class="line" d="M340 58 L410 58" marker-end="url(#tip)"/>
+  <path class="line" d="M550 58 L620 58" marker-end="url(#tip)"/>
+  <text x="375" y="49" class="label" text-anchor="middle">refresh</text>
+  <text x="585" y="49" class="label" text-anchor="middle">refresh</text>
+  <path class="line bad" d="M270 86 L270 162" marker-end="url(#tip-bad)"/>
+  <text x="282" y="130" class="label red">someone sends token A again</text>
+  <rect class="stop" x="150" y="162" width="590" height="56" rx="8"/>
+  <text x="445" y="186" class="title red" text-anchor="middle">Login ended</text>
+  <text x="445" y="205" text-anchor="middle">Token C and all access tokens of this login stop working</text>
+</svg>

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 584" width="760" height="584" role="img" aria-labelledby="title desc">
+  <title id="title">Sign in with the GitHub device flow</title>
+  <desc id="desc">The client starts a sign in at the vault, the vault starts the device flow at GitHub, you enter the code on GitHub, and the client polls the vault until it gets its tokens.</desc>
+  <style>
+    .bg { fill: #f7f8fb; }
+    .zone { fill: #eceef6; stroke: #cfd4e4; stroke-dasharray: 5 4; }
+    .box { fill: #ffffff; stroke: #cfd4e4; stroke-width: 1.2; }
+    .main { fill: #e6eafb; stroke: #5367c4; stroke-width: 1.4; }
+    .stop { fill: #fdecea; stroke: #c9584f; stroke-width: 1.2; }
+    .line { fill: none; stroke: #66708c; stroke-width: 1.5; }
+    .life { stroke: #cfd4e4; stroke-width: 1.5; }
+    .dash { stroke-dasharray: 5 4; }
+    .bad { stroke: #c9584f; }
+    .tip { fill: #66708c; }
+    .tip-bad { fill: #c9584f; }
+    text { font: 13px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #59627c; }
+    .title { font-size: 15px; font-weight: 600; fill: #1f2538; }
+    .label { font-size: 12.5px; fill: #3f4863; }
+    .zone-name { font-size: 12.5px; font-weight: 600; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .red { fill: #a83c34; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1c1e26; }
+      .zone { fill: #222530; stroke: #434a60; }
+      .box { fill: #2a2e3b; stroke: #4a5169; }
+      .main { fill: #2e3655; stroke: #8c9cf0; }
+      .stop { fill: #41292a; stroke: #e0827a; }
+      .line { stroke: #9aa3bd; }
+      .life { stroke: #434a60; }
+      .bad { stroke: #e0827a; }
+      .tip { fill: #9aa3bd; }
+      .tip-bad { fill: #e0827a; }
+      text { fill: #a9b1c7; }
+      .title { fill: #eceef6; }
+      .label { fill: #cdd3e3; }
+      .red { fill: #f0a099; }
+    }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="bg" width="760" height="584" rx="14"/>
+  <rect class="zone" x="196" y="304" width="548" height="92" rx="12"/>
+  <text x="210" y="326" class="zone-name">repeat until done</text>
+  <path class="life" d="M80 58 V568"/>
+  <rect class="box" x="20" y="20" width="120" height="38" rx="8"/>
+  <text x="80" y="44" class="title" text-anchor="middle">You</text>
+  <path class="life" d="M270 58 V568"/>
+  <rect class="box" x="210" y="20" width="120" height="38" rx="8"/>
+  <text x="270" y="44" class="title" text-anchor="middle">Client</text>
+  <path class="life" d="M480 58 V568"/>
+  <rect class="main" x="420" y="20" width="120" height="38" rx="8"/>
+  <text x="480" y="44" class="title" text-anchor="middle">Vault</text>
+  <path class="life" d="M680 58 V568"/>
+  <rect class="box" x="620" y="20" width="120" height="38" rx="8"/>
+  <text x="680" y="44" class="title" text-anchor="middle">GitHub</text>
+  <path class="line" d="M270 96 L480 96" marker-end="url(#tip)"/>
+  <text x="375" y="88" class="label code" text-anchor="middle">POST /auth/device</text>
+  <path class="line" d="M480 132 L680 132" marker-end="url(#tip)"/>
+  <text x="580" y="124" class="label" text-anchor="middle">start device flow</text>
+  <path class="line dash" d="M680 168 L480 168" marker-end="url(#tip)"/>
+  <text x="580" y="160" class="label" text-anchor="middle">device and user code</text>
+  <path class="line dash" d="M480 204 L270 204" marker-end="url(#tip)"/>
+  <text x="375" y="196" class="label" text-anchor="middle">user code, link</text>
+  <path class="line dash" d="M270 240 L80 240" marker-end="url(#tip)"/>
+  <text x="175" y="232" class="label" text-anchor="middle">shows code and link</text>
+  <path class="line" d="M80 284 L680 284" marker-end="url(#tip)"/>
+  <text x="380" y="276" class="label" text-anchor="middle"></text>
+  <rect class="bg" x="290" y="266" width="170" height="14"/>
+  <text x="375" y="276" class="label" text-anchor="middle">enter the code on GitHub</text>
+  <path class="line" d="M270 350 L480 350" marker-end="url(#tip)"/>
+  <text x="375" y="342" class="label code" text-anchor="middle">POST /auth/token</text>
+  <path class="line" d="M480 382 L680 382" marker-end="url(#tip)"/>
+  <text x="580" y="374" class="label" text-anchor="middle">is it done?</text>
+  <path class="line dash" d="M680 428 L480 428" marker-end="url(#tip)"/>
+  <text x="580" y="420" class="label" text-anchor="middle">GitHub token</text>
+  <path class="line" d="M480 464 L680 464" marker-end="url(#tip)"/>
+  <text x="580" y="456" class="label" text-anchor="middle">read user, drop token</text>
+  <rect class="box" x="375" y="478" width="210" height="32" rx="8"/>
+  <text x="480" y="499" class="title" text-anchor="middle">Is this account allowed?</text>
+  <path class="line dash" d="M480 548 L270 548" marker-end="url(#tip)"/>
+  <text x="375" y="540" class="label" text-anchor="middle">access and refresh token</text>
+</svg>

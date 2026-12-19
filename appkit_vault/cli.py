@@ -27,6 +27,7 @@ from appkit_vault.storage.secrets import (
     secret_names,
 )
 from appkit_vault.tls import ensure_tls
+from appkit_vault.trust import trust_ca
 
 app = typer.Typer(
     name="appkit-vault",
@@ -202,6 +203,16 @@ def doctor(data_dir: DataDir = None, port: Port = 8443) -> None:
         typer.echo(checkup.render(check))
     if any(check.required and not check.ok for check in checks):
         raise typer.Exit(1)
+
+
+@app.command()
+def trust(data_dir: DataDir = None) -> None:
+    """Make your browsers accept the vault's certificate."""
+    try:
+        note = trust_ca(_locate(data_dir).certs_dir / "ca.pem")
+    except (RuntimeError, ValueError, OSError) as exc:
+        _fail(str(exc))
+    typer.echo(note)
 
 
 NAME_HELP = "Secret name: letters, digits, '-'."

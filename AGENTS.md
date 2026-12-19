@@ -22,6 +22,17 @@ Architecture and testing notes: docs/developer/.
 - `api`, `auth`, `crypto` and `storage` must not import `ui`.
 - Branch names follow BRANCHING.md, because GitHub rejects others.
 
+## Documentation
+- Write pages in `docs/` so that [pypress](https://github.com/jenreh/pypress)
+  renders them. Its syntax is in `docs/user/write-pages.md` of that repo.
+- When you add, rename or remove a page, update `nav` and `sidebar` in
+  `docs/pypress.json`, because pypress doesn't do it for you.
+- Link to files outside `docs/` with their full GitHub URL, because pypress
+  serves only `docs/`.
+- Use `> [!NOTE]` alerts, not `:::` containers, which GitHub shows as plain
+  text. Put `<name>` placeholders in backticks, or they disappear.
+- Check the result with the preview command in docs/developer/testing.md.
+
 ## Security
 - No credentials or default passwords in code, since this is a secret store.
 - Don't log secret values.

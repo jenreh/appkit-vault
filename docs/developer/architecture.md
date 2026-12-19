@@ -10,23 +10,26 @@ sources:
 
 The code is in `appkit_vault/`. Each module or folder has one concern.
 
+![cli.py starts factory.py, which builds the web application. ui, auth and api use storage, and storage uses crypto](../diagrams/modules.svg)
+
 | Path | Holds |
 |---|---|
-| `cli.py` | The `appkit-vault` command: `serve`, `rotate-key`, `healthcheck`, `add`, `update`, `delete` and `list`. It refuses a non-loopback `--host` outside a Linux container. The secret commands open the store with `open_store()` and call `SecretService`, without the server. |
-| `agent/` | `appkit-vault agent install`, `uninstall` and `status`. `service.py` defines the `Service` protocol. Each system has one class: `LaunchdAgent` in `launchd.py` for macOS, `ScheduledTask` in `windows.py` for Windows, and `BackgroundProcess` in `process.py` for Linux. `container_dns.py` installs the root LaunchDaemon that keeps Apple Container's `host.container.internal` redirect alive after a reboot (`--container-dns`). `doctor.py` holds the read-only checks of `appkit-vault doctor`. |
-| `config.py` | `VaultSettings`, read from `VAULT_*` variables and `vault.env`. `SERVER_HOME` (`~/.config/appkit-vault` on every system) holds settings, data, keys and logs. Only `ca.pem` goes to `~/.config/appkit/vault-certs`, which appkit clients share. |
-| `factory.py` | `create_app()`, the only place that builds and connects all parts. `open_keyring()` picks the passphrase store. |
-| `context.py` | `Services`, the frozen set of services that every route reaches through `request.app.state`. |
-| `guard.py` | `LocalOnlyGuard`, the ASGI middleware in front of every request. It also sets the security headers. |
-| `hosts.py` | `LOCAL_NAMES`, the host names the vault answers to and signs certificates for. |
-| `http.py` | Request helpers: a body reader with a 64 KiB limit, an urlencoded form reader, and the bearer token. |
+| `cli.py` | The `appkit-vault` command. `add`, `update`, `delete` and `list` open the store directly and call `SecretService`, so they work without the server. |
+| `agent/` | The background service, with one class per system behind the `Service` protocol. `container_dns.py` keeps the DNS redirect of [Apple Container](../user/containers.md#apple-container) alive, and `doctor.py` holds the checks of `appkit-vault doctor`. |
+| `trust.py` | `appkit-vault trust`, which adds `ca.pem` to the trust store of the user. |
 | `tls.py` | Creates the local CA and the server certificate, and publishes `ca.pem`. |
-| `files.py` | Private folders, atomic file writes and a file lock between processes. It locks with `fcntl` on macOS and Linux and with `msvcrt` on Windows. |
-| `api/` | The Key Vault REST API: `routes.py`, the JSON shapes in `schemas.py`, and the error envelope in `errors.py`. |
+| `factory.py` | `create_app()`, the only place that builds and connects all parts. `open_keyring()` picks the passphrase store. |
+| `context.py` | `Services`, the frozen set of services that every route gets. |
+| `guard.py` | `LocalOnlyGuard`, the ASGI middleware in front of every request. It also sets the security headers. |
+| `api/` | The Key Vault REST API with `routes.py`, the JSON shapes in `schemas.py`, and the errors in `errors.py`. |
 | `auth/` | GitHub sign in and the tokens of the vault. See [Sign in and tokens](auth.md). |
-| `crypto/` | The encryption of values and the passphrase handling. See [Encryption and storage](encryption.md). |
+| `ui/` | The web interface with routes, Jinja2 templates and static files. It uses htmx and needs no Node build. |
 | `storage/` | SQLite access in `database.py`, the tables in `models.py`, and `SecretService` in `secrets.py`. |
-| `ui/` | The web interface: routes, Jinja2 templates and static files. It uses htmx and needs no Node build. |
+| `crypto/` | The encryption of values and the passphrase. See [Encryption and storage](encryption.md). |
+| `config.py` | `VaultSettings`, read from `VAULT_*` variables and `vault.env`. |
+| `hosts.py` | `LOCAL_NAMES`, the host names the vault answers to and signs certificates for. |
+| `http.py` | Request helpers, e.g. a body reader with a 64 KiB limit. |
+| `files.py` | Private folders, atomic file writes and a file lock between processes. |
 
 ### Rules between the parts
 
@@ -43,19 +46,21 @@ Keep code that depends on the system in one place, behind a protocol where it ca
 | Topic | macOS | Windows | Linux |
 |---|---|---|---|
 | Background service | launchd agent | Task Scheduler task, started with `pythonw` and `serve --log-file` | Detached process with a pid file in `~/.config/appkit-vault` |
-| Passphrase store | Login keychain | Credential Manager | Files in the keys folder |
 | File modes | `0700` folders, `0400` key files | Not set, the ACL of the user folder applies | `0700` folders, `0400` key files |
 | File lock | `fcntl` | `msvcrt` | `fcntl` |
 | `serve --host` other than loopback | Refused | Refused | Allowed only inside a container |
 
+The passphrase also lives in a different place on each system. See [Passphrase stores](encryption.md#passphrase-stores).
+
 ## How a request moves through the vault
 
-1. `LocalOnlyGuard` checks the request. It refuses the request with `403` when the client address is not loopback or private, when the `Host` header is not a known name, or when a write request carries a foreign `Origin` header. It never reads forwarding headers.
-2. FastAPI sends the request to one of four parts:
-   - `/healthz` answers without a login and without data.
-   - `/auth/*` handles the CLI sign in, tokens and logout.
-   - `/secrets` and `/deletedsecrets` are the Key Vault API. They need a bearer token and an `api-version` query parameter.
-   - `/ui` is the web interface. It needs a session cookie, and every form post needs the CSRF token.
+![The guard refuses foreign requests with 403. Each path then has its own sign in check before it reaches a service](../diagrams/request-path.svg)
+
+1. `LocalOnlyGuard` refuses a request with `403` in three cases. It never reads forwarding headers.
+   - The client address is not loopback or private.
+   - The `Host` header is not a known name.
+   - A write request carries a foreign `Origin` header.
+2. FastAPI picks the route by its path, and the route checks the sign in.
 3. The route calls a service, e.g. `SecretService.get()`.
 4. If the service raises an error, `api.errors.translate()` turns it into a status and a Key Vault error code. The vault answers with JSON, or with an HTML error page below `/ui`.
 
@@ -63,19 +68,11 @@ Keep code that depends on the system in one place, behind a protocol where it ca
 
 The Azure SDK decides what to do from the status and the error code, so keep them exactly as Azure sends them.
 
-The user guide lists the supported operations and the differences from Azure in [Use it as a local Azure Key Vault](../user/azure-key-vault.md). Update that page when you change the API.
+The user guide lists the [supported operations](../user/azure-key-vault.md#supported-operations) and the [limits and the differences from Azure](../user/azure-key-vault.md#differences-from-azure-key-vault). Update that page when you change the API. The limits of a secret are constants in `storage/secrets.py`.
 
 - A missing or bad token gets `401` with a `WWW-Authenticate: Bearer authorization="https://<host>/auth", resource="https://vault.azure.net"` header. The SDK reads this header before it asks for a token.
 - A name in the deleted state gets `409 Conflict` with the inner code `ObjectIsDeletedButRecoverable`.
 - A missing secret gets `404 SecretNotFound`.
 - The SDK asks for the latest version with a trailing slash, e.g. `/secrets/name/`. The routes accept both forms, and `redirect_slashes` is off.
 - `API_VERSIONS` in `api/routes.py` lists the accepted versions.
-- List pages hold at most 25 items and use `nextLink` with `$skiptoken`. Lists never contain values.
-
-### Limits of a secret
-
-The limits are in `storage/secrets.py`.
-
-- A name matches `[0-9a-zA-Z-]{1,127}`.
-- A value has at most 25 KiB.
-- A version has at most 15 tags.
+- Lists never contain values. Pages are linked with `nextLink` and `$skiptoken`.

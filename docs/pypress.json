@@ -1,6 +1,7 @@
 {
   "title": "appkit-vault",
   "description": "Local, Azure Key Vault compatible secret store for development",
+  "styles": ["custom.css"],
   "themeConfig": {
     "nav": [
       {
@@ -28,6 +29,8 @@
             { "text": "Get started", "link": "/user/" },
             { "text": "Use the vault", "link": "/user/use" },
             { "text": "Local Azure Key Vault", "link": "/user/azure-key-vault" },
+            { "text": "Containers", "link": "/user/containers" },
+            { "text": "Run the vault", "link": "/user/run" },
             { "text": "Settings and security", "link": "/user/settings" }
           ]
         }
