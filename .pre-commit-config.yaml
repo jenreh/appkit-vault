@@ -1,5 +1,6 @@
 default_install_hook_types:
   - pre-commit
+  - commit-msg
   - post-checkout
   - post-merge
   - post-rewrite
@@ -54,3 +55,11 @@ repos:
     hooks:
       - id: ty
         stages: [pre-commit]
+  # Runs from this checkout, so there is nothing to pin.
+  - repo: local
+    hooks:
+      - id: conventional-commit
+        name: conventional commit message
+        entry: uv run --no-sync python scripts/check_commit_msg.py
+        language: system
+        stages: [commit-msg]
