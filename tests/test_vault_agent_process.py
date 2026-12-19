@@ -134,10 +134,12 @@ class TestLinuxProcesses:
             if log.read_text():
                 break
             time.sleep(0.1)
+        session = os.getsid(pid)
         processes.stop(pid)
         _, status = os.waitpid(pid, 0)
 
         assert log.read_text() == "ready\n"
+        assert session == pid
         assert os.WIFSIGNALED(status)
         assert os.WTERMSIG(status) == signal.SIGTERM
 
