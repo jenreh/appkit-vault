@@ -141,5 +141,6 @@ class TestLinuxProcesses:
         assert os.WIFSIGNALED(status)
         assert os.WTERMSIG(status) == signal.SIGTERM
 
+    @pytest.mark.skipif(sys.platform == "win32", reason="POSIX sessions")
     def test_stop_of_a_gone_process_is_quiet(self) -> None:
         LinuxProcesses().stop(2**22 + 1)
