@@ -1,192 +1,57 @@
-# AGENTS.md
+# appkit-vault
 
----
+Local, Azure Key Vault compatible secret store for development.
+Architecture and testing notes: docs/developer/.
 
-## 1) Golden Rules
+## Before you write code
+- Never guess. If you are unsure about a library, API, tool or behavior, read
+  the docs first (Context7 or a matching skill), because training data can be
+  out of date. If you still can't confirm it, say so.
+- Before you write, change or review Python, load the `python-coding` and
+  `python-clean-code` skills. They hold this project's style and design rules.
 
-**NEVER** guess — **ALWAYS** read the doc first (use Context7 or a skill)!
+## Commands
+- `task test`: pytest, coverage must stay at 80% or more.
+- `task lint`: ruff (rewrites files) and ty.
+- Add dependencies with `uv add`, so uv.lock stays in step.
 
-1. **Think → Memory → Tools → Code → Memory.** Use code-reasoning; search Memory and claude-context first; minimal diff; write learnings back.
-2. **Tests are truth.** Failures → fix code first. Change tests only if clearly wrong spec.
-3. **Minimal diff.** Add tests before code. Keep simple.
-4. **Consistency > cleverness.** Follow SOPs and stack idioms.
-5. **Memory multiplies.** Persist decisions, patterns, error signatures, proven fixes.
-6. **Files ≤ 1000 lines.** Exceed → refactor (see §5).
-7. No extensive docs/summaries/comments unless requested.
-8. No `cat` to create files; use tools.
-9. Log default: `logger.debug`. Important events: `logger.info`. Issues only: `logger.warning/error`. **No `print`.**
-10. **Caveman skill** applies to all writes here.
+## Things the code doesn't tell you
+- `task serve` uses the same data, vault.env and port 8443 as an installed
+  vault. Run `appkit-vault agent uninstall` first.
+- Call GitHub with `httpx2`. `httpx` is for tests only.
+- `api`, `auth`, `crypto` and `storage` must not import `ui`.
+- Branch names follow BRANCHING.md, because GitHub rejects others.
 
-> Prefer *local* changes over cross-module refactors.
+## Security
+- No credentials or default passwords in code, since this is a secret store.
+- Don't log secret values.
+- Bind ports to 127.0.0.1 unless a deployment needs more.
+- Use parameterized SQL.
+- In workflows, pass GitHub event data to `run:` through `env:`, to prevent
+  script injection.
+- Pin actions by SHA, images by version and hooks by frozen SHA.
 
----
+## Commits and releases
+- Write Conventional Commits (`<type>(<scope>): <summary>`), because release
+  notes and the version number come from them. A hook and CI check this.
+- Mark every breaking change with `!` after the type and add a
+  `BREAKING CHANGE: <what breaks>` footer, because the hook can't detect one
+  from the diff. Breaking means a user or client has to change something: a CLI
+  command or option, a `VAULT_*` setting, a default such as the port, the HTTP
+  API, or stored data and keys that an older vault wrote.
+- Release with `task release:build` (see docs/developer/release.md). Run
+  `task release:suggest` first and show the user the suggested version. Don't
+  write release notes by hand.
 
-## 2) Task Bootstrap Pattern
-
-```markdown
-<!-- plan:start
-goal: <one line clear goal>
-constraints:
-- Python 3.14; FastAPI; Pydantic 2.14; pydantic-settings;
-- logging: no f-strings in logger calls
-- files ≤ 1000 lines; apply design patterns where appropriate
-- minimal diff; add/adjust tests first
-- hexagonal architecture: domain/application/ports/adapters/interfaces
-definition_of_done:
-- tests pass; coverage ≥ 80%; lint/type checks clean; memory updated
-steps:
-1) Search Memory for "<keywords>"
-2) Draft/adjust failing test to capture expected behavior
-3) Implement minimal code change
-4) Run task test; iterate until green
-5) Update Memory: decisions, patterns, error→fix
-plan:end -->
-```
-
----
-
-## 3) Tooling Decision Matrix
-
-| Situation | Primary | Secondary | Store to Memory |
-| --- | --- | --- | --- |
-| API/pattern uncertainty | **Context7** | — | Canonical snippet + link; edge cases |
-| Ecosystem bug/issue | **DuckDuckGo** | Context7 | Minimal repro; versions; workaround |
-| Repeated test failure | **Memory (search)** | Context7 | Error signature → fix; root cause |
-| New feature scaffold | **Context7** | — | How‑to snippet; checklist |
-| House style/tooling | **This file** | Context7 | Checklist results |
-
-Prefer official docs; widen via web search for cross-version issues.
-
----
-
-## 4) SOP — Development Workflow
-
-**Task Runner:** `task` (via `Taskfile.dist.yml`), not `make`.
-
-### Prepare
-
-1. Memory first — search prior solutions.
-2. Reasoning plan — Task Bootstrap Pattern.
-3. `task test` — snapshot current failures.
-
-### Triage Failures
-
-- Read first failing assertion; map to spec.
-- Tests match spec → fix code. Diverge → document; adjust spec/tests (after approval).
-- Add/adjust unit tests to codify expected behavior.
-
-### Implement (Minimal Diff)
-
-- Tests-first for new behavior. Approved stacks only. Apply design patterns (see §5).
-- **No `print`.** Use `logging` module.
-- **No f-strings in logger calls:**
-
-  ```python
-  import logging
-
-  log = logging.getLogger(__name__)
-  log.info("Loaded items: %d", count)  # ✅
-  # log.info(f"Loaded items: {count}") # ❌
-  ```
-
-### Quality Gates
-
-- `task lint` (format + typecheck), `task format`, `task typecheck` (ty only), `task audit` (uv audit).
-- `task upgrade` upgrades all dependencies to their latest allowed versions.
-- `task test` — coverage ≥ **80%**.
-
-### Commit & PR
-
-- Conventional Commits (`feat:`, `fix:`, `refactor:`…).
-- PR: description, `Closes #123`, screenshots, migration rationale.
-
-### Learn → write to **Memory**
-
-### Dependencies
-
-- Add dependencies always via `uv add <library name>`
-
----
-
-## 5) Python Code & Testing
-
-Full rules in **python-coding** skill. Key:
-
-- Python 3.14; uv; line length **88**.
-- No f-strings in logger calls.
-- Files ≤ 1000 lines.
-- Coverage ≥ 80%.
-- Type annotations on all functions/methods.
-- **Architecture**: hexagonal (domain → application → ports ← adapters; interfaces deliver).
-
----
-
-## 6) Architecture Layers
-
-```
-appkit-vault/
-├── ...
-```
-
-Key rules:
-
-- Use-cases import `ports/` only (never `adapters/`).
-- Adapters import `domain/` and their external library only.
-- Composition root is the **only** place that knows both ports and adapters.
-
----
-
-## 7) Security & Config
-
-- No credentials in code/history; `.env` local, SSM/Secrets Manager/Key Vault in prod.
-- No default accounts or passwords, also not in migrations. Bind published ports to `127.0.0.1` unless a deployment needs more.
-- Non-secret YAML; env `__` override pattern.
-- Parameterized logs; no sensitive values. No SQL `echo` outside short debugging sessions.
-- `SecretStr` → `.get_secret_value()`.
-- Parameterized SQL only. GitHub event data reaches `run:` scripts through `env:` only.
-- Pin everything that executes: actions by SHA, images by version, hooks by frozen SHA.
-- Update vulnerable deps; document CVE-driven updates in commits & Memory.
-
-See `SECURITY.md` for the deployment checklist.
-
----
-
-## 8) Search SOPs
-
-- **Context7 first** for framework truths; cite in Memory.
-- **DuckDuckGo** for cross-version issues; prefer official docs.
-- Store only final answer: minimal snippet + rationale + version pins + link.
-
----
-
-## 9) Task Checklist / Definition of Done
-
-use **code-review** skill and ensure:
-
-- [ ] Tests added/updated; all green
-- [ ] Coverage ≥ 80%
-- [ ] task lint` pass
-- [ ] No file > 1000 lines
-- [ ] Clean architecture, no code smells, used **python-clean-code** principles
-- [ ] Migrations reviewed & documented
-- [ ] Documentation & README.md updated
-- [ ] Memory updated (decisions, patterns, error→fix, learnings)
-
----
-
-## 10) Important Skills
-
-Project-specific skills live in `.agents/skills/` (`.claude/skills` links to it).
-General skills come from the plugin marketplaces in `.claude/settings.json`
-(`task agents:plugins` installs them):
-
-- **jenreh/agent-skills**: the `jenreh-*` plugins listed below.
-
-Only the jenreh skills matching this project's configuration are listed below.
-
-| Skill | Purpose |
-| --- | --- |
-| `python-coding` | Python 3.14 style, logging, type annotations, design patterns, testing |
-| `python-clean-code` | Enforce Clean Code Developer (CCD) architecture and software quality principles |
-| `code-cleanup` | Refactor and simplify Python files modified in the current session if they get complex/big |
-| `boost` | Use when the user wants to refine, sharpen, or expand a rough idea into a detailed implementation prompt |
+## Working style
+- Work test-driven for every new behavior and bug fix, using the
+  `test-driven-development` skill. Write the test first, run it and see it fail
+  for the expected reason, then write the code that makes it pass. A test that
+  never failed doesn't show that it checks anything.
+- If an existing test fails, fix the code unless the test contradicts the
+  intended behavior.
+- Keep diffs small. Update README or docs/ when behavior changes.
+- After a complex change, such as one across several modules or with new
+  classes or branching, always check whether the code can be simplified, using
+  the `code-simplifier` skill. Simpler code is easier to review, which matters
+  in a secret store. Run `task test` again afterwards.

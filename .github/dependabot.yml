@@ -3,6 +3,8 @@
 version: 2
 updates:
   - package-ecosystem: "github-actions"
+    commit-message:
+      prefix: "chore(deps)"
     directory: "/"
     schedule:
       interval: "weekly"
@@ -21,6 +23,8 @@ updates:
           - "*"
 
   - package-ecosystem: "pre-commit"
+    commit-message:
+      prefix: "chore(deps)"
     directory: "/"
     schedule:
       interval: "weekly"
@@ -32,6 +36,8 @@ updates:
       - "pre-commit"
 
   - package-ecosystem: "devcontainers"
+    commit-message:
+      prefix: "chore(deps)"
     directory: "/"
     schedule:
       interval: "weekly"
@@ -46,6 +52,8 @@ updates:
       - "devcontainer"
 
   - package-ecosystem: "docker"
+    commit-message:
+      prefix: "chore(deps)"
     directories:
       - "/.devcontainer"
     schedule:
@@ -61,6 +69,8 @@ updates:
       - "docker"
 
   - package-ecosystem: "docker-compose"
+    commit-message:
+      prefix: "chore(deps)"
     directories:
       - "/.devcontainer"
     schedule:
@@ -76,6 +86,8 @@ updates:
       - "docker"
 
   - package-ecosystem: "uv"
+    commit-message:
+      prefix: "chore(deps)"
     directory: "/"
     schedule:
       interval: "weekly"
