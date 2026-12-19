@@ -34,6 +34,11 @@ Architecture and testing notes: docs/developer/.
 ## Commits and releases
 - Write Conventional Commits (`<type>(<scope>): <summary>`), because release
   notes and the version number come from them. A hook and CI check this.
+- Mark every breaking change with `!` after the type and add a
+  `BREAKING CHANGE: <what breaks>` footer, because the hook can't detect one
+  from the diff. Breaking means a user or client has to change something: a CLI
+  command or option, a `VAULT_*` setting, a default such as the port, the HTTP
+  API, or stored data and keys that an older vault wrote.
 - Release with `task release:build` (see docs/developer/release.md). Run
   `task release:suggest` first and show the user the suggested version. Don't
   write release notes by hand.

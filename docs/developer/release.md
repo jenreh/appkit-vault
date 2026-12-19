@@ -10,7 +10,7 @@ sources:
 
 ## Commit messages
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org): `<type>(<scope>): <summary>`. The types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`. Mark a breaking change with `!` or a `BREAKING CHANGE:` footer.
+Commits follow [Conventional Commits](https://www.conventionalcommits.org): `<type>(<scope>): <summary>`. The types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`. Mark a breaking change with `!` and say what breaks in a `BREAKING CHANGE: <what breaks>` footer. The check rejects a misspelled footer, which the release would otherwise ignore. It cannot see whether a change is breaking, so look for this in review.
 
 A `commit-msg` hook and the CI job `Conventional Commits` check this. In an existing checkout, install the hook once with `uv run pre-commit install --install-hooks`.
 

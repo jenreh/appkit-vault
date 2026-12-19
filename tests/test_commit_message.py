@@ -45,3 +45,64 @@ def test_rejected_with_the_expected_form(tmp_path: Path, message: str) -> None:
 
     assert result.returncode == 1
     assert "<type>(<scope>)!: <summary>" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "footer",
+    ["BREAKING CHANGE: the old setting is gone", "BREAKING-CHANGE: the port moved"],
+)
+def test_breaking_change_footer_is_accepted(tmp_path: Path, footer: str) -> None:
+    assert _check(tmp_path, f"feat: x\n\n{footer}").returncode == 0
+
+
+@pytest.mark.parametrize(
+    "footer",
+    [
+        "Breaking change: the old setting is gone",
+        "BREAKING CHANGES: the old setting is gone",
+        "BREAKING CHANGE the old setting is gone",
+        "BREAKING CHANGE:",
+    ],
+)
+def test_misspelled_breaking_footer_is_rejected(tmp_path: Path, footer: str) -> None:
+    result = _check(tmp_path, f"feat: x\n\n{footer}")
+
+    assert result.returncode == 1
+    assert "BREAKING CHANGE: <what breaks>" in result.stderr
+
+
+def test_diff_below_the_scissors_line_is_ignored(tmp_path: Path) -> None:
+    message = "feat: x\n# ------------------------ >8 ------------------------\nBreaking change: a"
+
+    assert _check(tmp_path, message).returncode == 0
+
+
+def test_range_checks_the_footers_of_every_commit(tmp_path: Path) -> None:
+    git = [
+        "git",
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.com",
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        f"core.hooksPath={tmp_path}",
+    ]
+    for command in (
+        ["init", "-q"],
+        ["commit", "-q", "--allow-empty", "-m", "chore: start"],
+        ["commit", "-q", "--allow-empty", "-m", "feat: x", "-m", "Breaking change: y"],
+    ):
+        subprocess.run([*git, *command], cwd=tmp_path, check=True)  # noqa: S603
+
+    result = subprocess.run(  # noqa: S603  # fixed command of the test
+        [sys.executable, str(SCRIPT), "--range", "HEAD~1..HEAD"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 1
+    assert "Breaking change: y" in result.stderr
