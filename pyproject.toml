@@ -232,6 +232,7 @@ exclude = [
 import-not-found = "warn"
 
 [tool.coverage.run]
+data_file = ".cache/coverage/.coverage"
 branch = true
 source = ["appkit_vault"]
 omit = []
@@ -241,6 +242,12 @@ exclude_lines = ["if TYPE_CHECKING:", "if __name__ == .__main__.:", "pragma: no 
 fail_under = 80
 show_missing = true
 skip_covered = true
+
+[tool.coverage.xml]
+output = ".cache/coverage/coverage.xml"
+
+[tool.coverage.html]
+directory = ".cache/coverage/html"
 
 [build-system]
 requires = ["hatchling>=1.33.0"]
