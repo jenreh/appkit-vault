@@ -31,7 +31,7 @@ UNLOAD_POLL = 0.2
 UNLOAD_POLLS = 50
 
 # -E takes an enable reference instead of switching pf on for everybody (-e).
-BOOT_SCRIPT = f"{PFCTL} -a {ANCHOR} -f {ANCHOR_FILE} && {PFCTL} -E"
+BOOT_SCRIPT = f"{PFCTL} -a {ANCHOR} -f {ANCHOR_FILE.as_posix()} && {PFCTL} -E"
 
 
 def build_daemon_plist() -> dict[str, object]:

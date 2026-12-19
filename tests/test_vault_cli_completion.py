@@ -34,7 +34,7 @@ def _complete(words: str) -> str:
 
 @pytest.mark.parametrize("command", ["update", "delete"])
 def test_secret_names_complete(store: Path, command: str) -> None:
-    output = _complete(f"appkit-vault {command} --data-dir {store} db")
+    output = _complete(f"appkit-vault {command} --data-dir {store.as_posix()} db")
 
     assert "db-password" in output
     assert "db-user" in output
@@ -43,7 +43,9 @@ def test_secret_names_complete(store: Path, command: str) -> None:
 
 
 def test_add_does_not_offer_existing_names(store: Path) -> None:
-    assert "db-password" not in _complete(f"appkit-vault add --data-dir {store} db")
+    assert "db-password" not in _complete(
+        f"appkit-vault add --data-dir {store.as_posix()} db"
+    )
 
 
 def test_commands_complete() -> None:
@@ -54,7 +56,7 @@ def test_commands_complete() -> None:
 
 
 def test_no_store_completes_nothing_and_creates_nothing(tmp_path: Path) -> None:
-    output = _complete(f"appkit-vault delete --data-dir {tmp_path} ")
+    output = _complete(f"appkit-vault delete --data-dir {tmp_path.as_posix()} ")
 
     assert "Error" not in output
     assert not (tmp_path / "data").exists()
@@ -63,7 +65,7 @@ def test_no_store_completes_nothing_and_creates_nothing(tmp_path: Path) -> None:
 def test_a_missing_data_dir_is_not_created(tmp_path: Path) -> None:
     missing = tmp_path / "typo"
 
-    _complete(f"appkit-vault delete --data-dir {missing} ")
+    _complete(f"appkit-vault delete --data-dir {missing.as_posix()} ")
 
     assert not missing.exists()
 

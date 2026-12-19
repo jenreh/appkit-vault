@@ -1,5 +1,6 @@
 """`appkit-vault agent`: one command, a background service per platform."""
 
+import os
 import plistlib
 import subprocess
 from collections.abc import Sequence
@@ -137,7 +138,12 @@ class TestChoice:
             ("linux", BackgroundProcess),
         ],
     )
-    def test_one_service_per_platform(self, platform: str, kind: type) -> None:
+    def test_one_service_per_platform(
+        self, monkeypatch: pytest.MonkeyPatch, platform: str, kind: type
+    ) -> None:
+        # LaunchdAgent asks for the user id, which Windows does not have.
+        monkeypatch.setattr(os, "getuid", lambda: 501, raising=False)
+
         assert isinstance(agent.service_for(platform), kind)
 
     def test_other_platforms_are_refused(self) -> None:
