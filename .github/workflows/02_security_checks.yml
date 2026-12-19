@@ -72,4 +72,4 @@ jobs:
           version: "0.14.0"
 
       - name: Run ruff's security rules
-        run: uvx ruff@0.17.5 check --select S --ignore S101 .
+        run: uvx ruff@0.17.8 check --select S --ignore S101 .
