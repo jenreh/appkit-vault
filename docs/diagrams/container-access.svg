@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 344" width="760" height="344" role="img" aria-labelledby="title desc">
+  <title id="title">How a container reaches the vault</title>
+  <desc id="desc">Docker Desktop, OrbStack and Podman use a host name that works at once. Apple Container needs a DNS rule. Docker Engine on Linux and in WSL2 needs host networking.</desc>
+  <style>
+    .bg { fill: #f7f8fb; }
+    .zone { fill: #eceef6; stroke: #cfd4e4; stroke-dasharray: 5 4; }
+    .box { fill: #ffffff; stroke: #cfd4e4; stroke-width: 1.2; }
+    .main { fill: #e6eafb; stroke: #5367c4; stroke-width: 1.4; }
+    .stop { fill: #fdecea; stroke: #c9584f; stroke-width: 1.2; }
+    .line { fill: none; stroke: #66708c; stroke-width: 1.5; }
+    .life { stroke: #cfd4e4; stroke-width: 1.5; }
+    .dash { stroke-dasharray: 5 4; }
+    .bad { stroke: #c9584f; }
+    .tip { fill: #66708c; }
+    .tip-bad { fill: #c9584f; }
+    text { font: 13px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #59627c; }
+    .title { font-size: 15px; font-weight: 600; fill: #1f2538; }
+    .label { font-size: 12.5px; fill: #3f4863; }
+    .zone-name { font-size: 12.5px; font-weight: 600; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .red { fill: #a83c34; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1c1e26; }
+      .zone { fill: #222530; stroke: #434a60; }
+      .box { fill: #2a2e3b; stroke: #4a5169; }
+      .main { fill: #2e3655; stroke: #8c9cf0; }
+      .stop { fill: #41292a; stroke: #e0827a; }
+      .line { stroke: #9aa3bd; }
+      .life { stroke: #434a60; }
+      .bad { stroke: #e0827a; }
+      .tip { fill: #9aa3bd; }
+      .tip-bad { fill: #e0827a; }
+      text { fill: #a9b1c7; }
+      .title { fill: #eceef6; }
+      .label { fill: #cdd3e3; }
+      .red { fill: #f0a099; }
+    }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="bg" width="760" height="344" rx="14"/>
+  <rect class="zone" x="20" y="16" width="250" height="308" rx="12"/>
+  <text x="34" y="38" class="zone-name">Containers</text>
+  <rect class="zone" x="560" y="16" width="180" height="308" rx="12"/>
+  <text x="574" y="38" class="zone-name">Host</text>
+  <rect class="box" x="36" y="50" width="218" height="72" rx="8"/>
+  <text x="145" y="82" class="title" text-anchor="middle">Docker Desktop, OrbStack</text>
+  <text x="145" y="101" text-anchor="middle">Podman on macOS, Windows</text>
+  <rect class="box" x="36" y="138" width="218" height="72" rx="8"/>
+  <text x="145" y="170" class="title" text-anchor="middle">Apple Container</text>
+  <text x="145" y="189" text-anchor="middle">macOS</text>
+  <rect class="box" x="36" y="226" width="218" height="72" rx="8"/>
+  <text x="145" y="258" class="title" text-anchor="middle">Docker Engine, Podman</text>
+  <text x="145" y="277" text-anchor="middle">Linux, WSL2</text>
+  <rect class="main" x="576" y="50" width="148" height="248" rx="8"/>
+  <text x="650" y="170" class="title" text-anchor="middle">appkit-vault</text>
+  <text x="650" y="189" class="code" text-anchor="middle">127.0.0.1:8443</text>
+  <path class="line" d="M254 86 L576 86" marker-end="url(#tip)"/>
+  <text x="415" y="76" class="label code" text-anchor="middle">host.docker.internal</text>
+  <text x="415" y="106" class="code" text-anchor="middle">host.containers.internal (Podman)</text>
+  <path class="line" d="M254 174 L576 174" marker-end="url(#tip)"/>
+  <text x="415" y="164" class="label code" text-anchor="middle">host.container.internal</text>
+  <text x="415" y="194" class="code" text-anchor="middle">after: agent install --container-dns</text>
+  <path class="line" d="M254 262 L576 262" marker-end="url(#tip)"/>
+  <text x="415" y="252" class="label code" text-anchor="middle">localhost</text>
+  <text x="415" y="282" class="code" text-anchor="middle">with: --network host</text>
+</svg>

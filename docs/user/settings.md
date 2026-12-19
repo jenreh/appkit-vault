@@ -20,7 +20,7 @@ Set these as environment variables or in `~/.config/appkit-vault/vault.env`. An 
 | `VAULT_GITHUB_CLIENT_ID` | none, required | Client ID of the GitHub OAuth app. |
 | `VAULT_ALLOWED_PRINCIPALS` | empty | Who may sign in, see [below](#who-may-sign-in). |
 | `VAULT_ALLOWED_HOSTS` | empty | Extra host names for the vault, comma separated. |
-| `VAULT_CONTAINER_DNS_IP` | `203.0.113.113` | IPv4 address that Apple Container redirects to `127.0.0.1`, see [Apple Container](index.md#apple-container). The default is a documentation address (RFC 5737) that no real network uses. Change it only if your network uses it, then run `appkit-vault agent install --container-dns` again. |
+| `VAULT_CONTAINER_DNS_IP` | `203.0.113.113` | IPv4 address that Apple Container redirects to `127.0.0.1`. Change it only if your network uses it, then [install the DNS rule](containers.md#apple-container) again. |
 | `VAULT_PASSPHRASE_STORE` | `keychain` on macOS and Windows, `file` on Linux | Where the generated passphrase lives, see [below](#encryption). |
 | `VAULT_DATA_DIR` | `~/.config/appkit-vault/data` | Encrypted secrets, owner, token hashes. |
 | `VAULT_KEYS_DIR` | `~/.config/appkit-vault/keys` | Token signing key, TLS key, and the passphrase on Linux. |
@@ -45,7 +45,9 @@ On macOS and Linux the data and keys folders are readable by your user only. On 
 
 ## Encryption
 
-Each value is encrypted with AES-256-GCM using one data key. The data key is encrypted with a random passphrase that the vault generates and never shows.
+One data key encrypts every value with AES-256-GCM. A random passphrase protects the data key. The vault generates the passphrase and never shows it.
+
+![The passphrase unlocks the data key, and the data key decrypts the secret values](../diagrams/key-layers.svg)
 
 | System | The passphrase lives in |
 |---|---|
@@ -64,7 +66,7 @@ To replace the passphrase, run:
 appkit-vault rotate-key
 ```
 
-The values are not encrypted again, because the passphrase only protects the data key.
+The values stay as they are, because the passphrase only protects the data key.
 
 ## What is protected
 
@@ -76,7 +78,7 @@ The values are not encrypted again, because the passphrase only protects the dat
 | Another machine on the network | No access. The vault listens on `127.0.0.1`. |
 | A web page you visit | Blocked by the `Host` and `Origin` checks. |
 
-Wherever the keys folder holds the passphrase, it unlocks every value together with the data folder. Keep `~/.config/appkit-vault/keys` out of backups and synced folders. If you back up the vault, store the keys folder apart from the data folder.
+If your keys folder holds the passphrase, anyone with the keys and data folders can read every secret. Keep `~/.config/appkit-vault/keys` out of synced folders, and back it up apart from the data folder.
 
 ## Troubleshooting
 
@@ -84,10 +86,10 @@ Wherever the keys folder holds the passphrase, it unlocks every value together w
 |---|---|
 | The vault asks for `VAULT_GITHUB_CLIENT_ID` | [Create the OAuth app](index.md#create-the-github-oauth-app) and add its client ID to `vault.env`. |
 | The vault cannot unlock the secret store | The passphrase is missing. Restore the keys folder, the keychain item or the Credential Manager entry, or [reset the vault](#reset-the-vault). |
-| The browser warns about the certificate | [Trust the certificate](index.md#trust-the-certificate), again after each new CA. |
-| `403` with "host is not allowed" | Add the name to `VAULT_ALLOWED_HOSTS`, restart, and [trust the certificate](index.md#trust-the-certificate) again. |
-| A container cannot reach the vault | Run `appkit-vault doctor` and check the [URL and setup for your runtime](index.md#reach-the-vault-from-a-container). For Apple Container, run `appkit-vault agent install --container-dns`. |
-| The background vault is gone after a restart on Linux | Expected, see [Start the vault](index.md#start-the-vault). Run `appkit-vault agent install` again. |
+| The browser warns about the certificate | Run `appkit-vault trust` and restart the browser. Do this again after each new CA. See [The certificate](run.md#the-certificate). |
+| `403` with "host is not allowed" | Add the name to `VAULT_ALLOWED_HOSTS`, restart the vault, and run `appkit-vault trust` again. |
+| A container cannot reach the vault | Run `appkit-vault doctor` and check the [URL and setup for your runtime](containers.md#reach-the-vault-from-a-container). |
+| The background vault is gone after a restart on Linux | Expected, see [The background vault](run.md#the-background-vault). Run `appkit-vault agent install` again. |
 | The background vault does not start | Read `~/.config/appkit-vault/logs/vault.log`. On Windows, also check the task `appkit-vault` in Task Scheduler. |
 | A client gets `401` | [Sign in again](azure-key-vault.md#get-an-access-token). The login expired, or your account left the [allow list](#who-may-sign-in). |
 

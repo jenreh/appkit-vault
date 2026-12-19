@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 236" width="760" height="236" role="img" aria-labelledby="title desc">
+  <title id="title">What protects a secret value</title>
+  <desc id="desc">The passphrase unlocks the data key, and the data key decrypts the secret values. The data folder holds the data key and the values, both encrypted. The passphrase lives in the keychain, the Credential Manager or the keys folder.</desc>
+  <style>
+    .bg { fill: #f7f8fb; }
+    .zone { fill: #eceef6; stroke: #cfd4e4; stroke-dasharray: 5 4; }
+    .box { fill: #ffffff; stroke: #cfd4e4; stroke-width: 1.2; }
+    .main { fill: #e6eafb; stroke: #5367c4; stroke-width: 1.4; }
+    .stop { fill: #fdecea; stroke: #c9584f; stroke-width: 1.2; }
+    .line { fill: none; stroke: #66708c; stroke-width: 1.5; }
+    .life { stroke: #cfd4e4; stroke-width: 1.5; }
+    .dash { stroke-dasharray: 5 4; }
+    .bad { stroke: #c9584f; }
+    .tip { fill: #66708c; }
+    .tip-bad { fill: #c9584f; }
+    text { font: 13px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #59627c; }
+    .title { font-size: 15px; font-weight: 600; fill: #1f2538; }
+    .label { font-size: 12.5px; fill: #3f4863; }
+    .zone-name { font-size: 12.5px; font-weight: 600; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .red { fill: #a83c34; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #1c1e26; }
+      .zone { fill: #222530; stroke: #434a60; }
+      .box { fill: #2a2e3b; stroke: #4a5169; }
+      .main { fill: #2e3655; stroke: #8c9cf0; }
+      .stop { fill: #41292a; stroke: #e0827a; }
+      .line { stroke: #9aa3bd; }
+      .life { stroke: #434a60; }
+      .bad { stroke: #e0827a; }
+      .tip { fill: #9aa3bd; }
+      .tip-bad { fill: #e0827a; }
+      text { fill: #a9b1c7; }
+      .title { fill: #eceef6; }
+      .label { fill: #cdd3e3; }
+      .red { fill: #f0a099; }
+    }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="bg" width="760" height="236" rx="14"/>
+  <rect class="zone" x="20" y="16" width="226" height="204" rx="12"/>
+  <text x="34" y="38" class="zone-name">Passphrase store</text>
+  <rect class="zone" x="310" y="16" width="430" height="204" rx="12"/>
+  <text x="324" y="38" class="zone-name">Data folder (vault.db)</text>
+  <rect class="main" x="36" y="52" width="194" height="62" rx="8"/>
+  <text x="133" y="79" class="title" text-anchor="middle">Passphrase</text>
+  <text x="133" y="98" text-anchor="middle">random, never shown</text>
+  <text x="133" y="142" text-anchor="middle">macOS: login keychain</text>
+  <text x="133" y="164" text-anchor="middle">Windows: Credential Manager</text>
+  <text x="133" y="186" text-anchor="middle">Linux: keys folder</text>
+  <rect class="box" x="326" y="52" width="160" height="62" rx="8"/>
+  <text x="406" y="79" class="title" text-anchor="middle">Data key</text>
+  <text x="406" y="98" text-anchor="middle">encrypted</text>
+  <rect class="box" x="576" y="52" width="148" height="62" rx="8"/>
+  <text x="650" y="79" class="title" text-anchor="middle">Secret values</text>
+  <text x="650" y="98" text-anchor="middle">encrypted</text>
+  <path class="line" d="M230 83 L326 83" marker-end="url(#tip)"/>
+  <text x="278" y="75" class="label" text-anchor="middle">unlocks</text>
+  <path class="line" d="M486 83 L576 83" marker-end="url(#tip)"/>
+  <text x="531" y="75" class="label" text-anchor="middle">decrypts</text>
+  <text x="525" y="142" text-anchor="middle">Not encrypted: names, content types, tags, dates</text>
+</svg>

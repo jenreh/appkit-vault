@@ -9,7 +9,7 @@ sources:
 
 # Use it as a local Azure Key Vault
 
-The vault speaks the secrets part of the Azure Key Vault REST API. Point an Azure SDK or plain HTTP at `https://localhost:8443` instead of `https://<name>.vault.azure.net`, and production code reads local secrets during development.
+The vault speaks the secrets part of the Azure Key Vault REST API. Point an Azure SDK or plain HTTP at `https://localhost:8443` instead of `https://<name>.vault.azure.net`, and your code reads local secrets during development.
 
 Every client must handle three differences:
 
@@ -17,11 +17,13 @@ Every client must handle three differences:
 |---|---|---|
 | Sign in | Microsoft Entra ID, `DefaultAzureCredential`, `az login` | GitHub, then a token issued by the vault |
 | Challenge check | Resource matches the host | Resource is `https://vault.azure.net`, so turn the SDK check off |
-| Certificate | Public CA | Pass `~/.config/appkit/vault-certs/ca.pem`, or [trust the CA](index.md#trust-the-certificate) |
+| Certificate | Public CA | Pass `~/.config/appkit/vault-certs/ca.pem`, or [trust the CA](run.md#the-certificate) |
 
 ## Get an access token
 
 Clients sign in with the GitHub device flow of the vault.
+
+![The client starts the sign in at the vault, you enter the code on GitHub, and the client asks the vault until it gets its tokens](../diagrams/sign-in.svg)
 
 > [!NOTE]
 > On Windows, run `curl.exe` in PowerShell, put each command on one line, and write the CA path as `"$HOME\.config\appkit\vault-certs\ca.pem"`.
@@ -111,7 +113,7 @@ var options = new SecretClientOptions
 var client = new SecretClient(new Uri("https://localhost:8443"), credential, options);
 ```
 
-`credential` is your own `TokenCredential`. .NET uses the system certificate store, so [trust the CA](index.md#trust-the-certificate) first.
+`credential` is your own `TokenCredential`. .NET uses the system certificate store, so [trust the CA](run.md#the-certificate) first.
 
 ### JavaScript and TypeScript
 
@@ -176,7 +178,7 @@ Missing:
 
 - Keys and certificates. Only secrets exist.
 - Backup and restore.
-- Access policies and roles. Every allowed account can read and write every secret, see [Who may sign in](settings.md#who-may-sign-in).
+- Access policies and roles. An [allowed account](settings.md#who-may-sign-in) has full access.
 - The management plane (Azure Resource Manager).
 - The Azure CLI. `az keyvault` only accepts names below `vault.azure.net`.
 
@@ -188,5 +190,5 @@ Different:
 | Lists | At most 25 items per page. `maxresults` must be 1 to 25. |
 | Names | Match `[0-9a-zA-Z-]{1,127}`, compared without case. |
 | Values and tags | A value has at most 25 KiB. A version has at most 15 tags, each name or value at most 512 characters. |
-| Vaults | The server is one vault. Separate projects with a name prefix, e.g. `myapp-db-password`. |
+| Vaults | The server is one vault. Keep projects apart with a [name prefix](use.md#from-an-application). |
 | Throttling | None. The vault never answers `429`. |
