@@ -38,7 +38,12 @@ filter = '''
 matchesAny(finding["secret"], [
   `^secret:[a-z0-9]+(-[a-z0-9]+)*$`,
   `^<your [a-z ]+ here>$`
-])
+]) || (
+  // The devcontainer database of the initial commit: a throwaway local default, gone
+  // from the tree but still in the git history.
+  matchesAny(attributes["path"], [`^\.devcontainer/docker-compose\.yml$`]) &&
+  matchesAny(finding["secret"], [`^postgres$`])
+)
 '''
 
 # Start from the built-in rules. The rule set only changes when the pinned Betterleaks
