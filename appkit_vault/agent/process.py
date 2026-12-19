@@ -6,6 +6,7 @@ It runs until it is stopped or the container stops. In a devcontainer, run
 
 import os
 import signal
+import subprocess
 import time
 from collections.abc import Sequence
 from contextlib import suppress
@@ -39,18 +40,16 @@ class LinuxProcesses:
 
     def start(self, command: Sequence[str], log: Path) -> int:
         """A child in its own session, so it outlives the shell that started it."""
-        with log.open("ab") as output, Path(os.devnull).open("rb") as nothing:
-            return os.posix_spawn(
-                command[0],
+        # Not os.posix_spawn: its setsid is missing from the Linux Pythons that uv
+        # installs, which are built for an older glibc.
+        with log.open("ab") as output:
+            return subprocess.Popen(  # noqa: S603  # our own serve command
                 list(command),
-                os.environ,
-                file_actions=[
-                    (os.POSIX_SPAWN_DUP2, nothing.fileno(), 0),
-                    (os.POSIX_SPAWN_DUP2, output.fileno(), 1),
-                    (os.POSIX_SPAWN_DUP2, output.fileno(), 2),
-                ],
-                setsid=True,
-            )
+                stdin=subprocess.DEVNULL,
+                stdout=output,
+                stderr=output,
+                start_new_session=True,
+            ).pid
 
     def is_vault(self, pid: int) -> bool:
         """False for another program that got the pid after a restart."""

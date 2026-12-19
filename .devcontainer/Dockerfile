@@ -9,6 +9,11 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # (e.g. common-utils). We don't use this repo, so remove it.
 RUN rm -f /etc/apt/sources.list.d/yarn.list
 
+# certutil, which `appkit-vault trust` needs on Linux
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends libnss3-tools \
+    && rm -rf /var/lib/apt/lists/*
+
 # Install uv (Astral) — Python package/project manager
 COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /usr/local/bin/
 
