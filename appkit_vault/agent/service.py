@@ -35,7 +35,8 @@ def run_command(command: Sequence[str]) -> subprocess.CompletedProcess[str]:
 def check(result: subprocess.CompletedProcess[str]) -> None:
     if result.returncode != 0:
         name = " ".join(result.args[:2])
-        raise RuntimeError(f"{name} failed: {result.stderr.strip()}")
+        reason = result.stderr.strip() or result.stdout.strip()
+        raise RuntimeError(f"{name} failed: {reason}")
 
 
 def serve_command(python: str, log_file: Path | None = None) -> list[str]:
