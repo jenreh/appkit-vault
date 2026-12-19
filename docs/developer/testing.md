@@ -50,3 +50,5 @@ uvx --python 3.14 --from "pypress-toolkit>=1.0.2" pypress docs
 - When you change what a user sees or a setting, update the [user guide](../user/index.md) in the same pull request.
 - When you change how the code is built, update the [developer guide](index.md).
 - When you add, rename or remove a page, update the nav bar and the sidebar in `docs/pypress.json`.
+- The diagrams are plain SVG files in `docs/diagrams/`. Edit them by hand, and check them in light and dark mode.
+- Take screenshots only from a vault with demo data, e.g. `.agents/skills/verify/drive.py --keep`. Do not name an image `secrets.png`, because `.gitignore` excludes `secrets.*`.

@@ -8,10 +8,12 @@ sources:
 
 ## Envelope encryption
 
-Two layers of keys:
+Two layers of keys protect a value.
 
-- One random data key encrypts every value with AES-256-GCM and a fresh nonce. The associated data is name and version, so a value moved to another row does not decrypt.
-- A scrypt key from a random, never shown passphrase wraps the data key. `vault_meta` holds the wrapped key.
+![The passphrase unlocks the data key, and the data key decrypts the secret values](../diagrams/key-layers.svg)
+
+- One random data key encrypts every value with AES-256-GCM and a fresh nonce. The associated data is the name and the version, so a value moved to another row does not decrypt.
+- The vault derives a key from the passphrase with scrypt and encrypts ("wraps") the data key with it. `vault_meta` holds the wrapped key.
 
 ## Unlock the data key
 
@@ -23,17 +25,23 @@ Two layers of keys:
 
 ## Rotate the passphrase
 
-A rotation first stages the new passphrase, then saves the newly wrapped key, then promotes the staged passphrase. If the process stops between the steps, the next start still finds a passphrase that works. A file lock in the keys folder keeps two processes from rotating at the same time. On Windows the lock gives up with an error after ten seconds.
+A rotation has three steps. If the process stops between two steps, the next start still finds a passphrase that works.
+
+![Stage the new passphrase, save the data key wrapped with it, then promote the passphrase](../diagrams/passphrase-rotation.svg)
+
+A file lock in the keys folder keeps two processes from rotating at the same time. On Windows the lock gives up with an error after ten seconds.
 
 ## Passphrase stores
 
-`crypto/passphrases.py` has three passphrase stores.
+The stores are in `crypto/passphrases.py`. `keychain_passphrases()` picks the keychain store for `sys.platform`.
 
-- `KeychainPassphrases` keeps the passphrase in the macOS login keychain. It talks to the `security` tool through stdin, so the passphrase never appears in a process list.
-- `CredentialManagerPassphrases` keeps it in the Windows Credential Manager through `keyring`, one generic credential per slot, `appkit-vault/<vault id>/current` and `.../pending`. It sets the persistence to the local machine, so the credential does not roam with a domain profile. `keyring` is a dependency on Windows only.
-- `FilePassphrases` keeps it in files in the keys folder. It is the store on Linux and in containers.
+| Class | Keeps the passphrase in | Notes |
+|---|---|---|
+| `KeychainPassphrases` | macOS login keychain | Talks to the `security` tool through stdin, so the passphrase never appears in a process list. |
+| `CredentialManagerPassphrases` | Windows Credential Manager | Uses `keyring`, a dependency on Windows only. The credentials stay on the local machine and do not roam with a domain profile. |
+| `FilePassphrases` | Files in the keys folder | The store on Linux and in containers. The files are read-only on macOS and Linux. On Windows the vault sets no file modes, because a read-only file could not be replaced. |
 
-Both keychain stores share `_SlotPassphrases`, which reads back every write. `keychain_passphrases()` picks the one for `sys.platform`, and `KEYCHAIN_PLATFORMS` lists the systems that have one. The files are read-only on macOS and Linux. On Windows the vault does not set file modes, because a read-only file could not be replaced.
+Each store has a slot for the current and one for the pending passphrase. Both keychain stores share `_SlotPassphrases`, which reads back every write.
 
 ## SQLite
 
