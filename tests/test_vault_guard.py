@@ -14,6 +14,7 @@ from vault_testkit import Vault
         "[::1]:8443",
         "host.container.internal:8443",
         "host.docker.internal",
+        "host.containers.internal:8443",
     ],
 )
 def test_local_hosts(vault: Vault, host: str) -> None:

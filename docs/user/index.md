@@ -69,6 +69,7 @@ The vault reads the file on every start. An environment variable wins over the f
 | Run in this terminal | `appkit-vault serve` |
 | Run in the background | `appkit-vault agent install` |
 | Check the background vault | `appkit-vault agent status` |
+| Check the vault and container access | `appkit-vault doctor` |
 | Stop and remove it | `appkit-vault agent uninstall` |
 
 The log is in `~/.config/appkit-vault/logs/vault.log`.
@@ -89,7 +90,7 @@ After an upgrade, run `appkit-vault agent install` again to restart on the new v
 On its first start the vault creates a certificate authority (CA) in `~/.config/appkit/vault-certs/ca.pem`. Trust it so browsers stop warning. Applications do not need this, because you give them the CA file, see [Use the vault](use.md).
 
 > [!NOTE]
-> Trusting this CA is safe. The vault throws its private key away right after signing, and the CA may only sign for `localhost`, `127.0.0.1`, `::1`, `host.container.internal`, `host.docker.internal` and the names in `VAULT_ALLOWED_HOSTS`.
+> Trusting this CA is safe. The vault throws its private key away right after signing, and the CA may only sign for `localhost`, `127.0.0.1`, `::1`, `host.container.internal`, `host.docker.internal`, `host.containers.internal` and the names in `VAULT_ALLOWED_HOSTS`.
 
 The vault issues a new CA about 30 days before the old one expires, after you delete the keys folder, and when the list of names changes. Trust the new one then.
 
@@ -137,20 +138,51 @@ The vault listens on `127.0.0.1` only, but containers on the same machine can re
 
 | Runtime | Vault URL in the container | Setup |
 |---|---|---|
-| Apple Container on macOS | `https://host.container.internal:8443` | Forward the name to the Mac, see below. |
-| Docker Desktop or OrbStack | `https://host.docker.internal:8443` | None |
+| Docker Desktop (macOS, Windows) or OrbStack | `https://host.docker.internal:8443` | None |
+| Podman (macOS, Windows) | `https://host.containers.internal:8443` | None |
+| Apple Container on macOS, also through socktainer | `https://host.container.internal:8443` | Install the DNS rule once, see [Apple Container](#apple-container). |
+| Docker Engine in WSL2, without Docker Desktop | `https://localhost:8443` | Mirrored networking plus host networking, see [WSL2](#docker-engine-in-wsl2). |
 | Docker Engine or Podman on Linux | `https://localhost:8443` | Host networking: `docker run --network host`, or `network_mode: host` in a compose file. A container on the default network cannot reach the host's `127.0.0.1`. |
 
 Mount `~/.config/appkit/vault-certs` into the container and point the client at its `ca.pem`.
 
-For Apple Container, run once on the Mac:
+Check your setup:
 
 ```bash
-sudo container system dns create host.container.internal --localhost 203.0.113.113
+appkit-vault doctor
+task container-check   # calls /healthz from a container of the current docker context
 ```
 
+`task container-check` picks the host name from the docker context. Set `VAULT_HOST=<name>` to try another one.
+
+#### Apple Container
+
+Apple Container reaches the Mac only through a DNS rule that redirects `host.container.internal` to `127.0.0.1`. Install it together with the agent:
+
+```bash
+appkit-vault agent install --container-dns
+```
+
+This asks for your password once with `sudo`. It does two things:
+
+1. It runs `container system dns create host.container.internal --localhost <address>`, unless the rule exists. The address is `VAULT_CONTAINER_DNS_IP`, by default `203.0.113.113`, a documentation address that no real network uses.
+2. It installs the LaunchDaemon `/Library/LaunchDaemons/de.rehpoehler.appkit-vault.container-dns.plist`. The rule's files survive a restart, but macOS starts with the packet filter (pf) off, so the redirect is dead after every restart. At each boot the daemon loads the redirect again and turns pf on. It runs only `/sbin/pfctl` on files in `/etc`, never the `container` program.
+
+`appkit-vault agent status` shows whether the rule is active. `appkit-vault agent uninstall` removes the daemon and the rule. pf stays on until the next restart.
+
 > [!WARNING]
-> The rule turns off iCloud Private Relay, and macOS drops it on every restart. Run the command again after a restart.
+> While pf redirects the name, iCloud Private Relay is off.
+
+#### Docker Engine in WSL2
+
+Docker Desktop and Podman need no setup on Windows. Docker Engine installed inside WSL2 can reach the Windows `127.0.0.1` only in mirrored networking mode (Windows 11 22H2 or later). Add to `%UserProfile%\.wslconfig`:
+
+```ini
+[wsl2]
+networkingMode=mirrored
+```
+
+Run `wsl --shutdown`, then start containers with `--network host` and use `https://localhost:8443`. WSL supports `127.0.0.1` only, not `::1`. The Microsoft docs do not cover Docker Engine itself, so check it with `task container-check VAULT_HOST=localhost` after you add `--network host`, or with `curl` in the container.
 
 ### Run the vault inside a devcontainer
 

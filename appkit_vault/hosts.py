@@ -2,13 +2,17 @@
 
 import ipaddress
 
-# The container names reach a vault on the host (Apple Container, Docker Desktop).
+APPLE_CONTAINER_HOST = "host.container.internal"
+
+# The container names reach a vault on the host: Apple Container, Docker Desktop
+# and OrbStack, Podman.
 LOCAL_NAMES = (
     "localhost",
     "127.0.0.1",
     "::1",
-    "host.container.internal",
+    APPLE_CONTAINER_HOST,
     "host.docker.internal",
+    "host.containers.internal",
 )
 
 

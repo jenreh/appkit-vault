@@ -125,9 +125,29 @@ tasks:
     desc: Keep the installed vault running in the background (macOS launchd)
     cmd: appkit-vault agent install
 
+  agent:container-dns:
+    desc: Also keep host.container.internal working for Apple Container after reboots (sudo)
+    cmd: appkit-vault agent install --container-dns
+
   agent:uninstall:
     desc: Stop and remove the launchd agent
     cmd: appkit-vault agent uninstall
+
+  container-check:
+    desc: "Call /healthz from a throwaway container of the current docker context (VAULT_HOST=… to override)"
+    vars:
+      CONTEXT:
+        sh: docker context show
+      DEFAULT_HOST: '{{if eq .CONTEXT "socktainer"}}host.container.internal{{else if contains "podman" .CONTEXT}}host.containers.internal{{else}}host.docker.internal{{end}}'
+      HOST: "{{.VAULT_HOST | default .DEFAULT_HOST}}"
+      CURL_IMAGE: curlimages/curl:8.11.1
+      VAULT_CERTS: "{{.HOME}}/.config/appkit/vault-certs"
+    preconditions:
+      - sh: test -s "{{.VAULT_CERTS}}/ca.pem"
+        msg: Start the vault first, it writes {{.VAULT_CERTS}}/ca.pem.
+    cmds:
+      - echo "Context {{.CONTEXT}} → https://{{.HOST}}:8443/healthz"
+      - docker --context "{{.CONTEXT}}" run --rm -v "{{.VAULT_CERTS}}:/certs:ro" {{.CURL_IMAGE}} -fsS --cacert /certs/ca.pem "https://{{.HOST}}:8443/healthz"
 
   trust:
     desc: Trust the vault's CA in the macOS login keychain

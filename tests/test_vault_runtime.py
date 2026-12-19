@@ -39,6 +39,7 @@ class TestTls:
             "localhost",
             "host.container.internal",
             "host.docker.internal",
+            "host.containers.internal",
         }
         assert constraints.critical
         assert has_mode(files.key, 0o400)

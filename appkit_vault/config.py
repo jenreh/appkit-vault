@@ -5,6 +5,7 @@ shell profile. The real environment wins over it.
 """
 
 import sys
+from ipaddress import IPv4Address
 from pathlib import Path
 from typing import Any, Literal
 
@@ -39,6 +40,9 @@ class VaultSettings(BaseSettings):
     github_client_id: str | None = None
     allowed_principals: str = ""
     allowed_hosts: str = ""
+    # Apple Container redirects this address to 127.0.0.1 (--container-dns). It is
+    # from TEST-NET-3 (RFC 5737), which no real network uses.
+    container_dns_ip: IPv4Address = IPv4Address("203.0.113.113")
     initial_passphrase: SecretStr | None = None
     # Where the generated passphrase lives; files are for Linux and containers.
     passphrase_store: Literal["keychain", "file"] = Field(

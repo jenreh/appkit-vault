@@ -14,6 +14,7 @@ import uvicorn
 from sqlalchemy.exc import SQLAlchemyError
 
 from appkit_vault import agent
+from appkit_vault.agent import doctor as checkup
 from appkit_vault.config import VaultSettings
 from appkit_vault.crypto.keyring import KeyringError
 from appkit_vault.factory import create_app, open_keyring, open_store
@@ -152,11 +153,9 @@ def rotate_key(data_dir: DataDir = None) -> None:
     typer.echo("Passphrase rotated.")
 
 
-@app.command()
-def healthcheck(data_dir: DataDir = None, port: Port = 8443) -> None:
-    """Exit 0 when the vault answers over HTTPS."""
+def _health_error(ca: Path, port: int) -> str | None:
+    """None when the vault answers over HTTPS, else the kind of failure."""
     try:
-        ca = _settings(data_dir).certs_dir / "ca.pem"
         response = httpx2.get(
             f"https://127.0.0.1:{port}/healthz",
             verify=ssl.create_default_context(cafile=str(ca)),
@@ -165,7 +164,44 @@ def healthcheck(data_dir: DataDir = None, port: Port = 8443) -> None:
         )
         response.raise_for_status()
     except (httpx2.HTTPError, OSError) as exc:
-        _fail(f"unhealthy ({type(exc).__name__})")
+        return type(exc).__name__
+    return None
+
+
+@app.command()
+def healthcheck(data_dir: DataDir = None, port: Port = 8443) -> None:
+    """Exit 0 when the vault answers over HTTPS."""
+    error = _health_error(_settings(data_dir).certs_dir / "ca.pem", port)
+    if error is not None:
+        _fail(f"unhealthy ({error})")
+
+
+@app.command()
+def doctor(data_dir: DataDir = None, port: Port = 8443) -> None:
+    """Check the vault and how containers reach it; changes nothing."""
+    ca = _locate(data_dir).certs_dir / "ca.pem"
+    service_error = None
+    try:
+        running = agent.service_for().is_running()
+    except (RuntimeError, OSError) as exc:
+        running, service_error = False, str(exc)
+    try:
+        dns = agent.container_dns_for()
+    except ValueError as exc:
+        _fail(str(exc))
+    checks = [
+        *checkup.vault_checks(
+            running=running,
+            health_error=_health_error(ca, port),
+            ca=ca,
+            service_error=service_error,
+        ),
+        *checkup.container_checks(sys.platform, dns),
+    ]
+    for check in checks:
+        typer.echo(checkup.render(check))
+    if any(check.required and not check.ok for check in checks):
+        raise typer.Exit(1)
 
 
 NAME_HELP = "Secret name: letters, digits, '-'."

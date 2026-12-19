@@ -13,7 +13,7 @@ The code is in `appkit_vault/`. Each module or folder has one concern.
 | Path | Holds |
 |---|---|
 | `cli.py` | The `appkit-vault` command: `serve`, `rotate-key`, `healthcheck`, `add`, `update`, `delete` and `list`. It refuses a non-loopback `--host` outside a Linux container. The secret commands open the store with `open_store()` and call `SecretService`, without the server. |
-| `agent/` | `appkit-vault agent install`, `uninstall` and `status`. `service.py` defines the `Service` protocol. Each system has one class: `LaunchdAgent` in `launchd.py` for macOS, `ScheduledTask` in `windows.py` for Windows, and `BackgroundProcess` in `process.py` for Linux. |
+| `agent/` | `appkit-vault agent install`, `uninstall` and `status`. `service.py` defines the `Service` protocol. Each system has one class: `LaunchdAgent` in `launchd.py` for macOS, `ScheduledTask` in `windows.py` for Windows, and `BackgroundProcess` in `process.py` for Linux. `container_dns.py` installs the root LaunchDaemon that keeps Apple Container's `host.container.internal` redirect alive after a reboot (`--container-dns`). `doctor.py` holds the read-only checks of `appkit-vault doctor`. |
 | `config.py` | `VaultSettings`, read from `VAULT_*` variables and `vault.env`. `SERVER_HOME` (`~/.config/appkit-vault` on every system) holds settings, data, keys and logs. Only `ca.pem` goes to `~/.config/appkit/vault-certs`, which appkit clients share. |
 | `factory.py` | `create_app()`, the only place that builds and connects all parts. `open_keyring()` picks the passphrase store. |
 | `context.py` | `Services`, the frozen set of services that every route reaches through `request.app.state`. |
