@@ -173,6 +173,9 @@ This asks for your password once with `sudo`. It does two things:
 > [!WARNING]
 > While pf redirects the name, iCloud Private Relay is off.
 
+> [!NOTE]
+> Apple Container makes `/etc/resolv.conf` in the container readable by root only. A process that runs as another user cannot resolve any name, so it fails with "Could not resolve host". Run such containers with `--user 0`, or ask the image for a root user.
+
 #### Docker Engine in WSL2
 
 Docker Desktop and Podman need no setup on Windows. Docker Engine installed inside WSL2 can reach the Windows `127.0.0.1` only in mirrored networking mode (Windows 11 22H2 or later). Add to `%UserProfile%\.wslconfig`:

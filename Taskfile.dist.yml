@@ -147,7 +147,8 @@ tasks:
         msg: Start the vault first, it writes {{.VAULT_CERTS}}/ca.pem.
     cmds:
       - echo "Context {{.CONTEXT}} → https://{{.HOST}}:8443/healthz"
-      - docker --context "{{.CONTEXT}}" run --rm -v "{{.VAULT_CERTS}}:/certs:ro" {{.CURL_IMAGE}} -fsS --cacert /certs/ca.pem "https://{{.HOST}}:8443/healthz"
+      # Root: Apple Container makes /etc/resolv.conf readable by root only (0700).
+      - docker --context "{{.CONTEXT}}" run --rm --user 0 -v "{{.VAULT_CERTS}}:/certs:ro" {{.CURL_IMAGE}} -fsS --cacert /certs/ca.pem "https://{{.HOST}}:8443/healthz"
 
   trust:
     desc: Trust the vault's CA in the macOS login keychain
