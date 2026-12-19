@@ -42,6 +42,7 @@ dev = [
     "ruff>=0.17.5",
     "ty>=0.0.104",
     "types-PyYAML>=6.0.12.20261113",
+    "git-cliff>=2.14.2",
 ]
 
 [project.scripts]

@@ -2,17 +2,29 @@
 sources:
   - .github/workflows/05_publish_to_pypi.yml
   - taskfiles/Taskfile.release.yml
+  - cliff.toml
+  - scripts/check_commit_msg.py
 ---
 
 # Release
 
+## Commit messages
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org): `<type>(<scope>): <summary>`. The types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`. Mark a breaking change with `!` or a `BREAKING CHANGE:` footer.
+
+A `commit-msg` hook and the CI job `Conventional Commits` check this. In an existing checkout, install the hook once with `uv run pre-commit install --install-hooks`.
+
 ## Cut a release
 
 ```bash
-task release:build -- patch
+task release:suggest   # next version and release notes, changes nothing in the files
+task release:build     # suggests the version and asks
+task release:build -- minor
 ```
 
-This bumps the version (`patch`, `minor` or `major`), commits, pushes and creates the GitHub release `v<version>`. The release starts the workflow `05_publish_to_pypi.yml`:
+The suggested version follows the commits since the last tag: `fix` raises the patch version, `feat` the minor version. A breaking change raises the minor version before 1.0.0 and the major version after it. `cliff.toml` holds these rules and the layout of the notes.
+
+`release:build` bumps the version, commits, pushes and creates the GitHub release `v<version>` with those notes. The release starts the workflow `05_publish_to_pypi.yml`:
 
 | Job | Does |
 |---|---|

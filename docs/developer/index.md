@@ -30,6 +30,7 @@ task init
 | `task lint` | Runs `task format` and then `task typecheck`. |
 | `task format` | Runs `ruff check --fix` and `ruff format`. |
 | `task typecheck` | Runs `ty`. |
+| `task release:suggest` | Shows the next version and the release notes. See [Release](release.md). |
 | `task audit` | Checks the locked dependencies for known vulnerabilities. |
 | `task pre-commit` | Runs every pre-commit hook on every file, including `betterleaks`. |
 | `task tool:install` | Installs this checkout as the `appkit-vault` command, so changes take effect without a new install. |
