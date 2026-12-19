@@ -2,11 +2,6 @@
 
 version: "3"
 
-# Every taskfile under ./taskfiles/ is shipped with the project. This block is
-# the switchboard: an include is active when uncommented and inert when
-# commented. Enable a feature later by uncommenting its block (and providing the
-# files it needs, e.g. terraform/, alembic/). Copier pre-selected the set below
-# from the answers you gave when the project was generated.
 includes:
   qa:
     taskfile: ./taskfiles/Taskfile.qa.yml
@@ -14,29 +9,6 @@ includes:
     vars:
       PROJECT: "{{.PROJECT}}"
   release: ./taskfiles/Taskfile.release.yml
-
-  # reflex:
-  #   taskfile: ./taskfiles/Taskfile.reflex.yml
-  #   flatten: true
-
-  # db:
-  #   taskfile: ./taskfiles/Taskfile.db.yml
-
-  # docker:
-  #   taskfile: ./taskfiles/Taskfile.docker.yml
-  #   vars:
-  #     IMAGE_NAME: "{{.PROJECT}}-image"
-
-  # dev:
-  #   taskfile: ./taskfiles/Taskfile.terraform.yaml
-  #   vars:
-  #     TF_DIR: "{{.ROOT_DIR}}/terraform"
-  #     ENVIRONMENT: dev
-  # prod:
-  #   taskfile: ./taskfiles/Taskfile.terraform.yaml
-  #   vars:
-  #     TF_DIR: "{{.ROOT_DIR}}/terraform"
-  #     ENVIRONMENT: prod
 
 silent: true
 
