@@ -1,0 +1,132 @@
+/* pypress loads this file after its own theme. */
+
+/* Pages with a sidebar: the theme insets the nav bar line above the sidebar.
+   Run it from the window edge to the content, in one color in dark mode too. */
+.VPNav .VPNavBar.has-sidebar {
+  --vp-nav-divider-color: var(--vp-c-divider);
+}
+
+.VPNav .VPNavBar.has-sidebar .divider::before {
+  inset-inline-start: 0;
+  width: var(--vp-nav-col-offset);
+}
+
+/* Everything below is for the home page (layout: home). */
+
+/* Four cards in a row are too narrow to read on tablets and small laptops. */
+@media (min-width: 60rem) and (max-width: 74.99rem) {
+  .VPHome .VPFeatures .item.grid-4 {
+    width: 50%;
+  }
+}
+
+.VPHome .VPFeature .details {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.VPHome .VPFeature .link-text {
+  padding-top: 1rem;
+}
+
+/* A home row puts a short text next to its picture. */
+.VPHome .home-row {
+  margin-top: 4rem;
+}
+
+.VPHome .home-row h2 {
+  margin: 0 0 1rem;
+  border-top: 0;
+  padding-top: 0;
+  font-size: 1.75rem;
+}
+
+.VPHome .home-row h2 .header-anchor {
+  top: 0;
+}
+
+.VPHome .home-row p,
+.VPHome .home-row ul {
+  max-width: 40rem;
+}
+
+.VPHome .home-row code {
+  white-space: nowrap;
+}
+
+.VPHome .home-row p:has(> img) {
+  margin: 1.5rem 0 0;
+  max-width: none;
+  overflow-x: auto;
+}
+
+.VPHome .home-row img {
+  display: block;
+  margin: 0;
+  border-radius: 0.75rem;
+}
+
+.VPHome .home-row img[src*=".png"] {
+  border: 1px solid var(--vp-c-divider);
+}
+
+/* The diagram scrolls on phones, because its labels are unreadable when it shrinks. */
+@media (max-width: 39.99rem) {
+  .VPHome .home-row img[src*=".svg"] {
+    min-width: 36rem;
+  }
+}
+
+@media (min-width: 75rem) {
+  .VPHome .home-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: 3rem;
+    align-items: center;
+    margin-top: 6rem;
+  }
+
+  .VPHome .home-row p:has(> img) {
+    margin: 0;
+  }
+
+  .VPHome .home-row img {
+    width: 100%;
+  }
+}
+
+/* The warning is the first thing below the cards, so it has to stand out from them. */
+.VPHome .custom-block.warning {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 1.25rem;
+  align-items: center;
+  margin: 3rem 0 0;
+  border: 2px solid var(--vp-c-warning-1);
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  font-size: 1.125rem;
+}
+
+.VPHome .custom-block.warning::before {
+  grid-row: 1 / span 2;
+  width: 2.5rem;
+  height: 2.5rem;
+  background-color: var(--vp-c-warning-1);
+  /* Lucide "triangle-alert" */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  content: "";
+}
+
+.VPHome .custom-block.warning p {
+  grid-column: 2;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.VPHome .custom-block.warning .custom-block-title {
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  color: var(--vp-c-warning-1);
+}

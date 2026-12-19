@@ -1,6 +1,7 @@
 {
   "title": "appkit-vault",
   "description": "Local, Azure Key Vault compatible secret store for development",
+  "styles": ["custom.css"],
   "themeConfig": {
     "nav": [
       {

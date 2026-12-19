@@ -17,31 +17,59 @@ hero:
 features:
   - icon: "lucide:key-round"
     title: Azure Key Vault API
-    details: The official Azure Key Vault SDKs and plain REST calls work against it. Only the URL changes.
+    details: The official Azure SDKs and plain REST calls work. Only the client setup changes.
     link: /user/azure-key-vault
-    linkText: Use it as a local Azure Key Vault
+    linkText: Connect a client
   - icon: "lucide:lock"
     title: Encrypted on disk
-    details: Every value is encrypted with AES-256-GCM. The vault generates the passphrase and never shows it.
+    details: AES-256-GCM encrypts every value. The vault generates the passphrase and never shows it.
     link: /user/settings#encryption
-    linkText: Encryption
+    linkText: See how encryption works
   - icon: "lucide:user-check"
     title: Sign in with GitHub
     details: No passwords. You sign in with the GitHub device flow, and an allow list decides who may.
     link: /user/settings#who-may-sign-in
-    linkText: Who may sign in
+    linkText: Choose who may sign in
   - icon: "lucide:container"
     title: Local only
     details: It listens on 127.0.0.1 only. Containers on the same machine can still reach it.
-    link: /user/#containers
-    linkText: Containers
+    link: /user/containers
+    linkText: Connect a container
 ---
 
-# appkit-vault
+> [!WARNING]
+> **The vault is for development only.** Do not use it in production.
 
-A secret store for development, not for production. Applications read it with any Azure Key Vault client, the same way they read a real Azure Key Vault.
+<div class="home-row">
+<div>
 
-![The Secrets page of the web interface](user/images/secrets.png)
+## How it works
 
-- [User guide](user/index.md): install, start and use the vault.
-- [Developer guide](developer/index.md): how the code works and how to test a change.
+Applications read secrets from the vault the same way they read them from a real Azure Key Vault.
+
+- Point an Azure SDK or plain REST calls at `https://localhost:8443`.
+- GitHub confirms who you are when you sign in.
+- The secrets stay on your machine, encrypted on disk.
+
+[Connect your application](user/azure-key-vault.md)
+
+</div>
+
+![Applications and browsers reach the vault on localhost, the vault asks GitHub who you are, and the secrets are encrypted on disk](diagrams/overview.svg)
+
+</div>
+
+<div class="home-row">
+<div>
+
+## Manage your secrets
+
+You manage the secrets in the web interface or on the command line.
+
+[Use the vault](user/use.md)
+
+</div>
+
+![The Secrets page of the web interface](user/images/secret-list.png)
+
+</div>
