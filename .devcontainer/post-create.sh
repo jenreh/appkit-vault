@@ -12,7 +12,9 @@ for host in https://github.com https://gist.github.com; do
 done
 
 # The volume only copies the image's folders when it is new; recreate any missing ones
-mkdir -p "$HOME"/.persist/{cache,uv,claude}
+mkdir -p "$HOME"/.persist/{cache,uv,claude,codex,copilot}
+# The shared cache volumes keep the owner they were created with
+sudo chown vscode:vscode /cache/uv /cache/npm
 
 echo "Setting up zsh"
 cp "$WORKSPACE"/.devcontainer/.zsh_plugins.txt "$HOME"/.zsh_plugins.txt

@@ -1,10 +1,11 @@
 # syntax=docker/dockerfile:1
 # ────────────────────────────  Stage 1 ─ Builder  ────────────────────────────
-FROM python:3.14-slim-bookworm AS builder
+FROM python:3.14.11-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 AS builder
 
-COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /bin/uv
 
-ENV UV_LINK_MODE=copy \
+ENV UV_CACHE_DIR=/cache/uv \
+    UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/app
 
@@ -12,12 +13,12 @@ WORKDIR /build
 COPY pyproject.toml README.md ./
 COPY appkit_vault ./appkit_vault
 
-RUN --mount=type=cache,target=/root/.cache/uv \
+RUN --mount=type=cache,id=uv-cache-uid0,target=/cache/uv \
     uv venv /app \
     && uv pip install --python /app/bin/python .
 
 # ───────────────────────────  Stage 2 ─ Runtime  ────────────────────────────
-FROM python:3.14-slim-bookworm AS final
+FROM python:3.14.11-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 AS final
 
 ENV PATH="/app/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
