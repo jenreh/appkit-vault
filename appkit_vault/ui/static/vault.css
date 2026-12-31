@@ -324,3 +324,7 @@ button:active, .button:active { transform: translateY(1px); }
 }
 
 .hint { color: var(--dimmed); font-size: 0.875rem; }
+
+.passkey-add { margin-bottom: 20px; }
+.passkey-add .error { margin: 12px 0 0; }
+[hidden] { display: none !important; }

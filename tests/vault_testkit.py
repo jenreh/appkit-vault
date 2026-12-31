@@ -1,5 +1,6 @@
-"""Shared helpers: a fake GitHub, a fake clock and login shortcuts."""
+"""Shared helpers: a fake GitHub, a fake clock, a passkey device and logins."""
 
+import os
 import stat
 import sys
 from pathlib import Path
@@ -7,7 +8,17 @@ from typing import Any
 from urllib.parse import parse_qs
 
 import httpx2
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
+from fido2.cose import ES256
+from fido2.utils import sha256, websafe_encode
+from fido2.webauthn import (
+    AttestationObject,
+    AttestedCredentialData,
+    AuthenticatorData,
+    CollectedClientData,
+)
 from sqlalchemy import create_engine
 from sqlalchemy.pool import NullPool
 
@@ -75,6 +86,75 @@ class FakeIdp:
                 json=[{"email": self.email, "primary": True, "verified": True}],
             )
         return httpx2.Response(404)
+
+
+class PasskeyDevice:
+    """A software authenticator with one passkey, plus the browser around it.
+
+    The attributes are what a test changes to get a response the vault refuses.
+    """
+
+    def __init__(self, origin: str = BASE_URL) -> None:
+        self.origin = origin
+        self.verified = True
+        self.cross_origin = False
+        self.counter = 0
+        self.credential_id = os.urandom(32)
+        self.key = ec.generate_private_key(ec.SECP256R1())
+
+    def create(self, options: dict[str, Any]) -> dict[str, Any]:
+        """The answer of `navigator.credentials.create()` as JSON."""
+        client_data = self._client_data("webauthn.create", options)
+        credential = AttestedCredentialData.create(
+            bytes(16),
+            self.credential_id,
+            ES256.from_cryptography_key(self.key.public_key()),
+        )
+        flags = self._flags() | AuthenticatorData.FLAG.AT
+        auth_data = self._auth_data(options["rp"]["id"], flags, credential)
+        return self._answer(
+            clientDataJSON=client_data,
+            attestationObject=AttestationObject.create("none", auth_data, {}),
+        )
+
+    def get(self, options: dict[str, Any]) -> dict[str, Any]:
+        """The answer of `navigator.credentials.get()` as JSON."""
+        client_data = self._client_data("webauthn.get", options)
+        auth_data = self._auth_data(options["rpId"], self._flags())
+        signature = self.key.sign(
+            auth_data + client_data.hash, ec.ECDSA(hashes.SHA256())
+        )
+        return self._answer(
+            clientDataJSON=client_data,
+            authenticatorData=auth_data,
+            signature=signature,
+        )
+
+    def _client_data(self, kind: str, options: dict[str, Any]) -> CollectedClientData:
+        return CollectedClientData.create(
+            kind, options["challenge"], self.origin, cross_origin=self.cross_origin
+        )
+
+    def _flags(self) -> AuthenticatorData.FLAG:
+        flags = AuthenticatorData.FLAG.UP
+        return flags | AuthenticatorData.FLAG.UV if self.verified else flags
+
+    def _auth_data(
+        self, rp_id: str, flags: AuthenticatorData.FLAG, credential: bytes = b""
+    ) -> AuthenticatorData:
+        return AuthenticatorData.create(
+            sha256(rp_id.encode()), flags, self.counter, credential
+        )
+
+    def _answer(self, **response: bytes) -> dict[str, Any]:
+        credential_id = websafe_encode(self.credential_id)
+        return {
+            "id": credential_id,
+            "rawId": credential_id,
+            "type": "public-key",
+            "clientExtensionResults": {},
+            "response": {key: websafe_encode(value) for key, value in response.items()},
+        }
 
 
 def make_settings(tmp_path: Path, **overrides: Any) -> VaultSettings:

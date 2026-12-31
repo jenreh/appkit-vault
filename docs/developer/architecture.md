@@ -22,7 +22,7 @@ The code is in `appkit_vault/`. Each module or folder has one concern.
 | `context.py` | `Services`, the frozen set of services that every route gets. |
 | `guard.py` | `LocalOnlyGuard`, the ASGI middleware in front of every request. It also sets the security headers. |
 | `api/` | The Key Vault REST API with `routes.py`, the JSON shapes in `schemas.py`, and the errors in `errors.py`. |
-| `auth/` | GitHub sign in and the tokens of the vault. See [Sign in and tokens](auth.md). |
+| `auth/` | GitHub sign in, passkeys and the tokens of the vault. See [Sign in and tokens](auth.md). |
 | `ui/` | The web interface with routes, Jinja2 templates and static files. It uses htmx and needs no Node build. |
 | `storage/` | The database in `database.py`, its SQLite and PostgreSQL backends in `engines.py`, the tables in `models.py`, and `SecretService` in `secrets.py`. |
 | `crypto/` | The encryption of values and the passphrase. See [Encryption and storage](encryption.md). |

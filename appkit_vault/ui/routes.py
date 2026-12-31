@@ -22,6 +22,7 @@ from appkit_vault.ui.pages import (
     require_csrf,
     set_session_cookie,
 )
+from appkit_vault.ui.passkeys import CurrentSite
 
 logger = logging.getLogger(__name__)
 
@@ -46,8 +47,8 @@ def _secret_path(name: str) -> str:
 
 
 @router.get("/login")
-def login_page(request: Request) -> Response:
-    return render(request, "login.html")
+def login_page(request: Request, vault: Vault, site: CurrentSite) -> Response:
+    return render(request, "login.html", passkeys=vault.passkeys.available(site))
 
 
 @router.post("/login")

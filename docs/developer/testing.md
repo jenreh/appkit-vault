@@ -10,7 +10,7 @@ sources:
 
 Tests are in `tests/`. Write the test first, then the code.
 
-- `tests/vault_testkit.py` has the helpers. `FakeClock` controls time. `FakeIdp` answers the GitHub calls through an `httpx2.MockTransport`. `Vault` builds an app in a temporary folder and gives you a `TestClient` and a login.
+- `tests/vault_testkit.py` has the helpers. `FakeClock` controls time. `FakeIdp` answers the GitHub calls through an `httpx2.MockTransport`. `PasskeyDevice` signs like a real passkey. `Vault` builds an app in a temporary folder and gives you a `TestClient` and a login.
 - `tests/conftest.py` turns off `vault.env` and sets `VAULT_PASSPHRASE_STORE=file`, so tests never read your settings or touch your keychain.
 - `tests/test_vault_sdk_contract.py` runs the real `azure-keyvault-secrets` `SecretClient` against the app in the same process, through a custom transport. Add a case there when you change anything the SDK sees.
 - The `vault` fixture gives each test a fresh vault.

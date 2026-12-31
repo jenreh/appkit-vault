@@ -24,7 +24,7 @@ Set these as environment variables or in `~/.config/appkit-vault/vault.env`. An 
 | `VAULT_PASSPHRASE_STORE` | `keychain` on macOS and Windows, `file` on Linux | Where the generated passphrase lives, see [below](#encryption). |
 | `VAULT_PASSPHRASE_FILE`, `VAULT_PASSPHRASE` | empty | Your own passphrase instead of a generated one, see [Use PostgreSQL](postgresql.md). |
 | `VAULT_DATABASE_URL` | empty | PostgreSQL instead of the SQLite file, see [Use PostgreSQL](postgresql.md). |
-| `VAULT_DATA_DIR` | `~/.config/appkit-vault/data` | Encrypted secrets, owner, token hashes. |
+| `VAULT_DATA_DIR` | `~/.config/appkit-vault/data` | Encrypted secrets, owner, token hashes, public keys of passkeys. |
 | `VAULT_KEYS_DIR` | `~/.config/appkit-vault/keys` | Token signing key, TLS key, and the passphrase on Linux. |
 | `VAULT_CERTS_DIR` | `~/.config/appkit/vault-certs` | `ca.pem` for clients. |
 | `VAULT_LOG_LEVEL` | `INFO` | Log level of `appkit-vault serve`. |
@@ -41,6 +41,8 @@ On macOS and Linux the data and keys folders are readable by your user only. On 
 - **Owner is kept:** the vault records the owner even when a list is set, so losing the variable later does not open the vault to the next account.
 - **Names are pinned:** each name is tied to the GitHub account that first signs in with it. GitHub reuses renamed and deleted names, and the vault refuses such a new account.
 - **Removal is immediate:** remove a name and restart, and that account's logins end.
+
+- **Passkeys follow the same rules:** a [passkey](use.md#sign-in-with-a-passkey) stands for the GitHub account that added it, and stops working when that account may no longer sign in. The vault does not ask GitHub again when you use one.
 
 > [!NOTE]
 > Every allowed account can read and write every secret. There are no roles.
@@ -93,6 +95,7 @@ If your keys folder holds the passphrase, anyone with the keys and data folders 
 | A container cannot reach the vault | Run `appkit-vault doctor` and check the [URL and setup for your runtime](containers.md#reach-the-vault-from-a-container). |
 | The background vault is gone after a restart on Linux | Expected, see [The background vault](run.md#the-background-vault). Run `appkit-vault agent install` again. |
 | The background vault does not start | Read `~/.config/appkit-vault/logs/vault.log`. On Windows, also check the task `appkit-vault` in Task Scheduler. |
+| **Sign in with a passkey** is missing | No passkey was added for this host name yet. Sign in with GitHub and [add one](use.md#sign-in-with-a-passkey). |
 | A client gets `401` | [Sign in again](azure-key-vault.md#get-an-access-token). The login expired, or your account left the [allow list](#who-may-sign-in). |
 
 ### Reset the vault

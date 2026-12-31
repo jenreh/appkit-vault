@@ -15,6 +15,7 @@ from appkit_vault.api.errors import HANDLED_ERRORS, translate
 from appkit_vault.api.routes import router as api_router
 from appkit_vault.auth.flows import LoginService
 from appkit_vault.auth.identity import AccessPolicy, Allowlist
+from appkit_vault.auth.passkeys import Passkeys
 from appkit_vault.auth.providers import GitHubProvider
 from appkit_vault.auth.routes import router as auth_router
 from appkit_vault.auth.sessions import UiSessions
@@ -34,6 +35,7 @@ from appkit_vault.guard import LocalOnlyGuard
 from appkit_vault.storage.database import Database
 from appkit_vault.storage.secrets import SecretService
 from appkit_vault.ui.pages import STATIC_DIR, error_page, register_ui_handlers
+from appkit_vault.ui.passkeys import router as passkey_router
 from appkit_vault.ui.routes import router as ui_router
 
 SIGNING_KEY_FILE = "jwt.key"
@@ -158,6 +160,7 @@ def create_app(
             clock,
         ),
         sessions=UiSessions(database, access, clock),
+        passkeys=Passkeys(database, access, clock),
     )
     app.add_middleware(LocalOnlyGuard, extra_hosts=settings.extra_hosts)
     _register_error_handler(app)
@@ -170,5 +173,6 @@ def create_app(
     app.include_router(auth_router)
     app.include_router(api_router)
     app.mount("/ui/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.include_router(passkey_router)
     app.include_router(ui_router)
     return app

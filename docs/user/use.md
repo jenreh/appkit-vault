@@ -75,6 +75,22 @@ Open [https://localhost:8443/ui](https://localhost:8443/ui).
 
 A web session ends after 8 hours without use.
 
+### Sign in with a passkey
+
+After you have signed in with GitHub once, you can add a passkey. Next time you use your fingerprint, face, PIN or security key instead of a GitHub code.
+
+1. Make sure your browser accepts the certificate, see [The certificate](run.md#the-certificate). Browsers can refuse passkeys on a page with a certificate warning.
+2. Sign in and open **Passkeys** in the menu bar.
+3. Enter a name, e.g. `Laptop`, click **Add passkey** and follow your browser.
+
+   ![The Passkeys page with one passkey](images/passkeys.png)
+
+The sign in page then shows **Sign in with a passkey**. **Sign in with GitHub** still works, e.g. on a device without a passkey.
+
+- A passkey works only on the host name where you added it. One from `https://localhost:8443` does not work on `https://host.docker.internal:8443`. IP addresses such as `127.0.0.1` do not support passkeys.
+- Passkeys are for the web interface. API clients still [sign in with GitHub](azure-key-vault.md#get-an-access-token).
+- To stop a passkey from working, e.g. after you lose a device, click **Remove** on the **Passkeys** page. This does not end web sessions that are already open.
+
 ## Manage secrets
 
 The **Secrets** page lists every secret with status, content type and dates. It never shows values.

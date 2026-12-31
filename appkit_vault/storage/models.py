@@ -71,3 +71,20 @@ class UiSessionRow(Base):
     identity: Mapped[dict] = mapped_column(JSON)
     csrf: Mapped[str] = mapped_column(String(64))
     last_seen: Mapped[int] = mapped_column(BigInteger)
+
+
+class PasskeyRow(Base):
+    """The public half of a passkey; the private key never leaves the device."""
+
+    __tablename__ = "passkeys"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    """Hash of the credential id, which can be up to 1023 bytes long."""
+    account: Mapped[str] = mapped_column(String(255), index=True)
+    identity: Mapped[dict] = mapped_column(JSON)
+    host: Mapped[str] = mapped_column(String(253))
+    name: Mapped[str] = mapped_column(String(64))
+    credential: Mapped[bytes] = mapped_column(LargeBinary)
+    counter: Mapped[int] = mapped_column(BigInteger)
+    created: Mapped[int] = mapped_column(BigInteger)
+    last_used: Mapped[int | None] = mapped_column(BigInteger)

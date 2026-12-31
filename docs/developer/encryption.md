@@ -65,6 +65,7 @@ Each store has a slot for the current and one for the pending passphrase. Both k
 | `logins` | One row per login, with the identity and whether it was revoked. |
 | `refresh_tokens` | Hashes of refresh tokens and whether they were used. |
 | `ui_sessions` | Hashes of web session ids, the CSRF token and the last use. |
+| `passkeys` | The public key, signature counter, host name and identity of each passkey. |
 
 > [!IMPORTANT]
 > If you change a table, add a step to the end of `UPGRADES` in `storage/database.py`. It runs once on stores that exist already, on both databases. New stores get the current tables and skip it. JSON values need no step if the code accepts the old form. `Identity.from_dict()` is one example, because it ignores fields that older versions wrote.

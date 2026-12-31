@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from fastapi import Request
 
 from appkit_vault.auth.flows import LoginService
+from appkit_vault.auth.passkeys import Passkeys
 from appkit_vault.auth.sessions import UiSessions
 from appkit_vault.auth.tokens import TokenService
 from appkit_vault.storage.secrets import SecretService
@@ -16,6 +17,7 @@ class Services:
     logins: LoginService
     tokens: TokenService
     sessions: UiSessions
+    passkeys: Passkeys
 
 
 def services(request: Request) -> Services:

@@ -27,7 +27,7 @@ features:
     linkText: See how encryption works
   - icon: "lucide:user-check"
     title: Sign in with GitHub
-    details: No passwords. You sign in with the GitHub device flow, and an allow list decides who may.
+    details: No passwords. You sign in with the GitHub device flow or a passkey, and an allow list decides who may.
     link: /user/settings#who-may-sign-in
     linkText: Choose who may sign in
   - icon: "lucide:container"

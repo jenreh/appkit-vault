@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block head %}<script src="/ui/static/passkeys.js" defer></script>{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <h1>Passkeys</h1>
+  <p class="subtitle">Sign in with your fingerprint, face, PIN or security key instead of a GitHub code.</p>
+</div>
+{% if site.has_passkeys %}
+<form method="post" class="passkey-add" data-passkey-add>
+  <div class="inline">
+    <input type="text" name="name" maxlength="64" placeholder="Name, e.g. Laptop" aria-label="Name of the passkey" autocomplete="off" />
+    <button class="primary" type="submit">Add passkey</button>
+  </div>
+  <p class="error" role="alert" data-passkey-error hidden></p>
+</form>
+{% else %}
+<p class="hint">Passkeys need a host name. Open the vault at https://localhost to add one.</p>
+{% endif %}
+<div class="table-card">
+<table>
+  <thead><tr><th>Name</th><th>Works on</th><th>Added (UTC)</th><th>Last used (UTC)</th><th>Remove</th></tr></thead>
+  <tbody>
+    {% for passkey in passkeys %}
+    <tr>
+      <td class="name"><strong>{{ passkey.name }}</strong></td>
+      <td class="dim">{{ passkey.host }}</td>
+      <td class="dim">{{ passkey.created | time }}</td>
+      <td class="dim">{{ (passkey.last_used | time) or "Never" }}</td>
+      <td>
+        <form method="post" action="/ui/passkeys/{{ passkey.id }}/delete" data-confirm="Remove this passkey? You can no longer sign in with it.">
+          {% include "_csrf.html" %}
+          <button class="danger" type="submit">Remove</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td class="empty" colspan="5">You have no passkeys yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
