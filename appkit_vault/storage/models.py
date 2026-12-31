@@ -1,6 +1,6 @@
-"""SQLite schema of the data volume."""
+"""Tables of the vault. Unix times need 64 bits on PostgreSQL."""
 
-from sqlalchemy import JSON, ForeignKey, LargeBinary, String, Text
+from sqlalchemy import JSON, BigInteger, ForeignKey, LargeBinary, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -20,7 +20,7 @@ class SecretRow(Base):
 
     name_key: Mapped[str] = mapped_column(String(127), primary_key=True)
     name: Mapped[str] = mapped_column(String(127))
-    deleted_at: Mapped[int | None]
+    deleted_at: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class VersionRow(Base):
@@ -35,11 +35,11 @@ class VersionRow(Base):
     ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
     content_type: Mapped[str | None] = mapped_column(String(255))
     enabled: Mapped[bool]
-    nbf: Mapped[int | None]
-    exp: Mapped[int | None]
+    nbf: Mapped[int | None] = mapped_column(BigInteger)
+    exp: Mapped[int | None] = mapped_column(BigInteger)
     tags: Mapped[dict[str, str] | None] = mapped_column(JSON)
-    created: Mapped[int]
-    updated: Mapped[int]
+    created: Mapped[int] = mapped_column(BigInteger)
+    updated: Mapped[int] = mapped_column(BigInteger)
 
 
 class LoginRow(Base):
@@ -49,7 +49,7 @@ class LoginRow(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     identity: Mapped[dict] = mapped_column(JSON)
-    created: Mapped[int]
+    created: Mapped[int] = mapped_column(BigInteger)
     revoked: Mapped[bool] = mapped_column(default=False)
 
 
@@ -60,7 +60,7 @@ class RefreshTokenRow(Base):
     login_id: Mapped[str] = mapped_column(
         ForeignKey("logins.id", ondelete="CASCADE"), index=True
     )
-    expires: Mapped[int]
+    expires: Mapped[int] = mapped_column(BigInteger)
     used: Mapped[bool] = mapped_column(default=False)
 
 
@@ -70,4 +70,4 @@ class UiSessionRow(Base):
     id_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     identity: Mapped[dict] = mapped_column(JSON)
     csrf: Mapped[str] = mapped_column(String(64))
-    last_seen: Mapped[int]
+    last_seen: Mapped[int] = mapped_column(BigInteger)

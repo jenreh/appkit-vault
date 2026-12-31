@@ -5,10 +5,12 @@ from typing import Any
 
 import jwt
 import pytest
-from vault_testkit import DEVICE_GRANT, Vault
+from vault_testkit import DEVICE_GRANT, Vault, make_settings, stored_bytes
 
 from appkit_vault.auth.identity import AccessPolicy, Allowlist, Identity
 from appkit_vault.storage.database import Database
+
+pytestmark = pytest.mark.usefixtures("each_store")
 
 
 def secrets_status(vault: Vault, token: str) -> int:
@@ -208,7 +210,8 @@ class TestAllowlist:
         self, tmp_path: Path
     ) -> None:
         policy = AccessPolicy(
-            Allowlist.parse("github:octocat"), Database(tmp_path / "v.db")
+            Allowlist.parse("github:octocat"),
+            Database(make_settings(tmp_path).database_source),
         )
 
         assert policy.admit(Identity("github", "583231", "octocat")) is True
@@ -308,7 +311,7 @@ class TestTokens:
     ) -> None:
         token = vault.login()["refresh_token"]
 
-        stored = b"".join(path.read_bytes() for path in (tmp_path / "data").iterdir())
+        stored = stored_bytes(make_settings(tmp_path))
 
         assert token.encode() not in stored
         assert b"gho_upstream_token" not in stored

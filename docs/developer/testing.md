@@ -14,6 +14,7 @@ Tests are in `tests/`. Write the test first, then the code.
 - `tests/conftest.py` turns off `vault.env` and sets `VAULT_PASSPHRASE_STORE=file`, so tests never read your settings or touch your keychain.
 - `tests/test_vault_sdk_contract.py` runs the real `azure-keyvault-secrets` `SecretClient` against the app in the same process, through a custom transport. Add a case there when you change anything the SDK sees.
 - The `vault` fixture gives each test a fresh vault.
+- The `each_store` fixture runs a test on SQLite and on PostgreSQL. Set `TEST_POSTGRES_URL` to a server where the tests may create databases, or the PostgreSQL half is skipped. CI on Linux always has one.
 
 CI runs the tests on Linux and on Windows. On Windows the agent runs as a scheduled task and files lock differently, so a change in `agent/` or `files.py` needs tests that pass on both. Tests for one system fake the system calls, e.g. `ScheduledTask` takes a `run` callable instead of calling `schtasks`.
 

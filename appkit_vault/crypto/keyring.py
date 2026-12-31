@@ -8,7 +8,7 @@ store on the next start.
 import logging
 import secrets
 from collections.abc import Generator, Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 from typing import Protocol
 
@@ -25,7 +25,7 @@ from appkit_vault.crypto.passphrases import (
     PassphraseError,
     PassphraseStore,
 )
-from appkit_vault.files import ensure_dir, file_lock
+from appkit_vault.files import ensure_dir
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +38,8 @@ class WrappedKeyStore(Protocol):
     def load_wrapped_key(self) -> WrappedKey | None: ...
 
     def save_wrapped_key(self, wrapped: WrappedKey) -> None: ...
+
+    def key_lock(self, keys_dir: Path) -> AbstractContextManager[None]: ...
 
 
 def _unwrap(wrapped: WrappedKey, passphrase: str | None) -> bytes | None:
@@ -82,8 +84,8 @@ class Keyring:
 
     @contextmanager
     def _locked(self) -> Generator[None]:
-        """The key folder lock; a failing passphrase store is a `KeyringError`."""
-        with file_lock(ensure_dir(self._dir) / ".lock"):
+        """One change at a time; a failing passphrase store is a `KeyringError`."""
+        with self._store.key_lock(ensure_dir(self._dir)):
             try:
                 yield
             except PassphraseError as exc:
@@ -131,3 +133,53 @@ class Keyring:
         self._passphrases.stage(passphrase)
         self._store.save_wrapped_key(wrap_key(data_key, passphrase))
         self._passphrases.promote()
+
+
+class GivenKeyring:
+    """Unlocks the data key with a passphrase that the operator provides."""
+
+    def __init__(self, keys_dir: Path, store: WrappedKeyStore, passphrase: str) -> None:
+        self._dir = keys_dir
+        self._store = store
+        self._passphrase = passphrase
+
+    def open(self) -> DataCipher:
+        """Unlock the store, creating it on the first start."""
+        with self._store.key_lock(self._dir):
+            if self._store.load_wrapped_key() is None:
+                self._save(generate_data_key(), self._passphrase)
+                logger.info("Secret store created")
+            return self.unlock()
+
+    def unlock(self) -> DataCipher:
+        """Unlock an existing store; only reads."""
+        data_key = _unwrap(self._wrapped(), self._passphrase)
+        if data_key is None:
+            raise KeyringError(
+                "cannot unlock the secret store: the given passphrase is wrong."
+            )
+        return DataCipher(data_key)
+
+    def rotate(self, new_passphrase: str) -> None:
+        """Re-wrap the data key. A second run with the same passphrase is fine."""
+        with self._store.key_lock(self._dir):
+            wrapped = self._wrapped()
+            if _unwrap(wrapped, new_passphrase) is not None:
+                return
+            data_key = _unwrap(wrapped, self._passphrase)
+            if data_key is None:
+                raise KeyringError(
+                    "cannot rotate: neither the current nor the new passphrase "
+                    "unlocks the secret store."
+                )
+            self._save(data_key, new_passphrase)
+            logger.info("Passphrase of the secret store rotated")
+
+    def _wrapped(self) -> WrappedKey:
+        wrapped = self._store.load_wrapped_key()
+        if wrapped is None:
+            raise KeyringError("There is no secret store yet.")
+        return wrapped
+
+    def _save(self, data_key: bytes, passphrase: str) -> None:
+        self._store.save_wrapped_key(wrap_key(data_key, passphrase))

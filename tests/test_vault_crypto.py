@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from vault_testkit import has_mode, make_settings
+from vault_testkit import has_mode, make_settings, stored_bytes
 
 from appkit_vault.crypto.envelope import (
     DataCipher,
@@ -16,12 +16,14 @@ from appkit_vault.crypto.keyring import Keyring, KeyringError
 from appkit_vault.storage.database import Database
 from appkit_vault.storage.secrets import SecretService
 
+pytestmark = pytest.mark.usefixtures("each_store")
+
 INITIAL = "initial-passphrase"
 
 
 def open_vault(tmp_path: Path, initial: str | None = INITIAL) -> SecretService:
     settings = make_settings(tmp_path)
-    database = Database(settings.database_path)
+    database = Database(settings.database_source)
     keyring = Keyring(settings.keys_dir, database)
     return SecretService(database, keyring.open(initial))
 
@@ -69,7 +71,7 @@ class TestPassphrase:
         open_vault(tmp_path).set("db-password", "s3cret")
 
         generated = passphrase_file(tmp_path).read_text()
-        database = Database(make_settings(tmp_path).database_path)
+        database = Database(make_settings(tmp_path).database_source)
         wrapped = database.load_wrapped_key()
 
         assert len(generated) >= 48
@@ -93,7 +95,7 @@ class TestPassphrase:
 
     def test_interrupted_first_start_is_recovered(self, tmp_path: Path) -> None:
         settings = make_settings(tmp_path)
-        database = Database(settings.database_path)
+        database = Database(settings.database_source)
         database.save_wrapped_key(wrap_key(generate_data_key(), INITIAL))
 
         open_vault(tmp_path).set("a", "b")
@@ -123,7 +125,7 @@ class TestPassphrase:
         before = passphrase_file(tmp_path).read_text()
         settings = make_settings(tmp_path)
 
-        Keyring(settings.keys_dir, Database(settings.database_path)).rotate()
+        Keyring(settings.keys_dir, Database(settings.database_source)).rotate()
 
         assert passphrase_file(tmp_path).read_text() != before
         assert open_vault(tmp_path, initial=None).get("a").value == "b"
@@ -138,6 +140,8 @@ class TestPassphrase:
     def test_database_holds_no_plaintext(self, tmp_path: Path) -> None:
         open_vault(tmp_path).set("db-password", "very-unique-plaintext-value")
 
-        stored = b"".join(path.read_bytes() for path in (tmp_path / "data").iterdir())
+        stored = stored_bytes(make_settings(tmp_path))
+
+        assert b"db-password" in stored
 
         assert b"very-unique-plaintext-value" not in stored

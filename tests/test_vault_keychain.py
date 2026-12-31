@@ -101,7 +101,7 @@ SYSTEM_STORES = {
 
 def open_vault(tmp_path: Path, security: FakeSecurity | None = None) -> SecretService:
     settings = make_settings(tmp_path)
-    database = Database(settings.database_path)
+    database = Database(settings.database_source)
     files = FilePassphrases(settings.keys_dir)
     if security is None:
         keyring = Keyring(settings.keys_dir, database)

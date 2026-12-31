@@ -7,6 +7,8 @@ from typing import Any
 import pytest
 from vault_testkit import Vault
 
+pytestmark = pytest.mark.usefixtures("each_store")
+
 POLL = re.compile(r'hx-get="(/ui/login/device/[^"]+)"')
 
 

@@ -7,9 +7,9 @@ shell profile. The real environment wins over it.
 import sys
 from ipaddress import IPv4Address
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from appkit_vault.crypto.passphrases import KEYCHAIN_PLATFORMS
@@ -30,6 +30,8 @@ class VaultSettings(BaseSettings):
         env_file=ENV_FILE,
         env_ignore_empty=True,
         extra="ignore",
+        # Validation errors would repeat passphrases and database passwords.
+        hide_input_in_errors=True,
     )
 
     data_dir: Path = SERVER_HOME / "data"
@@ -44,6 +46,11 @@ class VaultSettings(BaseSettings):
     # from TEST-NET-3 (RFC 5737), which no real network uses.
     container_dns_ip: IPv4Address = IPv4Address("203.0.113.113")
     initial_passphrase: SecretStr | None = None
+    # PostgreSQL instead of the SQLite file below `data_dir`.
+    database_url: SecretStr | None = None
+    # A passphrase from the operator, instead of a generated one.
+    passphrase: SecretStr | None = None
+    passphrase_file: Path | None = None
     # Where the generated passphrase lives; files are for Linux and containers.
     passphrase_store: Literal["keychain", "file"] = Field(
         default_factory=lambda: (
@@ -55,6 +62,14 @@ class VaultSettings(BaseSettings):
     @classmethod
     def _blank_is_unset(cls, value: Any) -> Any:
         return None if value == "" else value
+
+    @model_validator(mode="after")
+    def _one_passphrase(self) -> Self:
+        if self.passphrase and self.passphrase_file:
+            raise ValueError(
+                "Set only one of VAULT_PASSPHRASE and VAULT_PASSPHRASE_FILE."
+            )
+        return self
 
     @field_validator("passphrase_store")
     @classmethod
@@ -71,6 +86,17 @@ class VaultSettings(BaseSettings):
     @property
     def database_path(self) -> Path:
         return self.data_dir / "vault.db"
+
+    @property
+    def database_source(self) -> Path | str:
+        """The URL of the PostgreSQL database, or the path of the SQLite file."""
+        if self.database_url:
+            return self.database_url.get_secret_value()
+        return self.database_path
+
+    @property
+    def has_given_passphrase(self) -> bool:
+        return bool(self.passphrase or self.passphrase_file)
 
     @property
     def extra_hosts(self) -> list[str]:

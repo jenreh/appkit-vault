@@ -22,6 +22,8 @@ from fastapi.testclient import TestClient
 from requests.structures import CaseInsensitiveDict
 from vault_testkit import BASE_URL, Vault
 
+pytestmark = pytest.mark.usefixtures("each_store")
+
 
 class AppTransport(HttpTransport):
     """azure-core transport that hands requests to a TestClient."""

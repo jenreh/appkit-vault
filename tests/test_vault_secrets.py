@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from vault_testkit import FakeClock
+from vault_testkit import FakeClock, make_settings
 
 from appkit_vault.crypto.envelope import DataCipher, generate_data_key
 from appkit_vault.storage.database import Database
@@ -17,6 +17,8 @@ from appkit_vault.storage.secrets import (
     SecretService,
 )
 
+pytestmark = pytest.mark.usefixtures("each_store")
+
 
 @pytest.fixture
 def clock() -> FakeClock:
@@ -26,7 +28,9 @@ def clock() -> FakeClock:
 @pytest.fixture
 def service(tmp_path: Path, clock: FakeClock) -> SecretService:
     cipher = DataCipher(generate_data_key())
-    return SecretService(Database(tmp_path / "v.db"), cipher, clock)
+    return SecretService(
+        Database(make_settings(tmp_path).database_source), cipher, clock
+    )
 
 
 class TestCreate:

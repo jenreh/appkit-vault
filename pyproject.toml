@@ -43,6 +43,7 @@ dev = [
     "ty>=1.5.0",
     "types-PyYAML>=6.0.12.20261113",
     "git-cliff>=2.14.2",
+    "psycopg[binary]>=3.3.10",
 ]
 
 [project.scripts]
@@ -51,6 +52,11 @@ appkit-vault = "appkit_vault.cli:main"
 [project.urls]
 Homepage = "https://github.com/jenreh/appkit-vault"
 Repository = "https://github.com/jenreh/appkit-vault"
+
+[project.optional-dependencies]
+postgres = [
+    "psycopg[binary]>=3.3.10",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["appkit_vault"]

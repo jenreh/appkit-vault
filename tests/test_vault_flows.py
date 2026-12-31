@@ -4,12 +4,14 @@ import threading
 from pathlib import Path
 
 import pytest
-from vault_testkit import FakeClock
+from vault_testkit import FakeClock, make_settings
 
 from appkit_vault.auth.flows import LoginService
 from appkit_vault.auth.identity import AccessPolicy, Allowlist, Identity
 from appkit_vault.auth.providers import DeviceStart, LoginError, PendingError
 from appkit_vault.storage.database import Database
+
+pytestmark = pytest.mark.usefixtures("each_store")
 
 OCTOCAT = Identity("github", "583231", "octocat")
 
@@ -35,7 +37,9 @@ class SlowGitHub:
 
 
 def service(tmp_path: Path, github: SlowGitHub, max_flows: int = 100) -> LoginService:
-    access = AccessPolicy(Allowlist.parse(""), Database(tmp_path / "v.db"))
+    access = AccessPolicy(
+        Allowlist.parse(""), Database(make_settings(tmp_path).database_source)
+    )
     return LoginService(github, access, FakeClock(), max_flows=max_flows)
 
 

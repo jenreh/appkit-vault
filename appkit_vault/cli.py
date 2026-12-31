@@ -17,9 +17,15 @@ from appkit_vault import agent
 from appkit_vault.agent import doctor as checkup
 from appkit_vault.config import VaultSettings
 from appkit_vault.crypto.keyring import KeyringError
-from appkit_vault.factory import create_app, open_keyring, open_store
+from appkit_vault.crypto.passphrases import PassphraseError, read_passphrase
+from appkit_vault.factory import (
+    create_app,
+    given_keyring,
+    open_keyring,
+    open_store,
+)
 from appkit_vault.files import ensure_dir
-from appkit_vault.storage.database import Database
+from appkit_vault.storage.database import Database, StoreError
 from appkit_vault.storage.secrets import (
     SecretError,
     SecretProperties,
@@ -45,6 +51,16 @@ DataDir = Annotated[
     ),
 ]
 Port = Annotated[int, typer.Option(help="HTTPS port.")]
+
+
+STORE_ERRORS = (
+    SecretError,
+    StoreError,
+    KeyringError,
+    PassphraseError,
+    ValueError,
+    OSError,
+)
 
 
 def _fail(message: str) -> NoReturn:
@@ -124,10 +140,11 @@ def serve(
         settings = _settings(data_dir)
         application = create_app(settings)
         tls = ensure_tls(settings.keys_dir, settings.certs_dir, settings.extra_hosts)
-    except (ValueError, KeyringError, OSError) as exc:
+    except STORE_ERRORS as exc:
         _fail(str(exc))
     finally:
-        os.environ.pop("VAULT_INITIAL_PASSPHRASE", None)
+        for name in ("VAULT_INITIAL_PASSPHRASE", "VAULT_PASSPHRASE"):
+            os.environ.pop(name, None)
     uvicorn.run(
         application,
         host=host,
@@ -141,15 +158,42 @@ def serve(
     )
 
 
+@app.command()
+def init(data_dir: DataDir = None) -> None:
+    """Create the secret store, unless it exists. The server does it, too."""
+    try:
+        open_store(_settings(data_dir))
+    except STORE_ERRORS as exc:
+        _fail(str(exc))
+    typer.echo("The secret store is ready.")
+
+
 @app.command("rotate-key")
-def rotate_key(data_dir: DataDir = None) -> None:
-    """Replace the generated passphrase; secret values are not re-encrypted."""
+def rotate_key(
+    data_dir: DataDir = None,
+    new_passphrase_file: Annotated[
+        Path | None,
+        typer.Option(
+            help="File with the new passphrase, for a store that is opened with "
+            "VAULT_PASSPHRASE_FILE or VAULT_PASSPHRASE."
+        ),
+    ] = None,
+) -> None:
+    """Replace the passphrase; secret values are not re-encrypted."""
     try:
         settings = _settings(data_dir)
-        if not settings.database_path.is_file():
-            _fail(f"No secret store in {settings.data_dir}.")
-        open_keyring(settings, Database(settings.database_path)).rotate()
-    except (ValueError, KeyringError, OSError) as exc:
+        if settings.has_given_passphrase != (new_passphrase_file is not None):
+            _fail(
+                "--new-passphrase-file belongs together with VAULT_PASSPHRASE_FILE "
+                "or VAULT_PASSPHRASE."
+            )
+        database = Database(settings.database_source, create=False)
+        if new_passphrase_file and (given := given_keyring(settings, database)):
+            given.rotate(read_passphrase(new_passphrase_file, "--new-passphrase-file"))
+            typer.echo("Now replace the passphrase in your deployment.")
+        else:
+            open_keyring(settings, database).rotate()
+    except STORE_ERRORS as exc:
         _fail(str(exc))
     typer.echo("Passphrase rotated.")
 
@@ -216,16 +260,13 @@ def trust(data_dir: DataDir = None) -> None:
 
 
 NAME_HELP = "Secret name: letters, digits, '-'."
-STORE_ERRORS = (SecretError, KeyringError, ValueError, OSError)
 
 
 def _complete_secret_name(ctx: typer.Context, incomplete: str) -> list[str]:
     """Live secret names; completion stays quiet when there is no store."""
     try:
-        path = _locate(ctx.params.get("data_dir")).database_path
-        if not path.is_file():
-            return []
-        names = secret_names(Database(path))
+        settings = _locate(ctx.params.get("data_dir"))
+        names = secret_names(Database(settings.database_source, create=False))
     except (*STORE_ERRORS, SQLAlchemyError):
         return []
     return [name for name in names if name.startswith(incomplete)]
@@ -243,8 +284,7 @@ ContentType = Annotated[
 def _secrets(data_dir: Path | None) -> SecretService:
     """The secret store on disk; the server need not run."""
     settings = _settings(data_dir)
-    if not settings.database_path.is_file():
-        _fail(f"No secret store in {settings.data_dir}; start the vault once.")
+    Database(settings.database_source, create=False)
     return SecretService(*open_store(settings))
 
 

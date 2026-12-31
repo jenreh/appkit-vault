@@ -1,52 +1,89 @@
-"""SQLite engine and the few rows that are not secrets."""
+"""The database of the vault and the few rows that are not secrets."""
 
 import logging
-from collections.abc import Generator
-from contextlib import contextmanager
+from collections.abc import Callable, Generator
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
-from typing import Any
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Connection
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from appkit_vault.crypto.envelope import WrappedKey
-from appkit_vault.files import ensure_dir
+from appkit_vault.storage.engines import (
+    Backend,
+    PostgresBackend,
+    SqliteBackend,
+    StoreError,
+)
 from appkit_vault.storage.models import Base, MetaRow
+
+__all__ = ["Database", "StoreError"]
 
 logger = logging.getLogger(__name__)
 
 _DATA_KEY = "data_key"
+_SCHEMA_VERSION = "schema_version"
 
-
-def _create_engine(path: Path) -> Engine:
-    engine = create_engine(
-        f"sqlite:///{path}",
-        connect_args={"check_same_thread": False, "timeout": 30},
-    )
-
-    @event.listens_for(engine, "connect")
-    def _on_connect(connection: Any, _record: Any) -> None:
-        connection.isolation_level = None
-        cursor = connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        # Overwrite purged rows instead of leaving them in free pages.
-        cursor.execute("PRAGMA secure_delete=ON")
-        cursor.close()
-
-    # Take the write lock up front, so read-then-write steps cannot interleave.
-    @event.listens_for(engine, "begin")
-    def _on_begin(connection: Any) -> None:
-        connection.exec_driver_sql("BEGIN IMMEDIATE")
-
-    return engine
+UPGRADES: tuple[Callable[[Connection], None], ...] = ()
+"""Changes to tables that exist already, oldest first. Never remove one."""
 
 
 class Database:
-    def __init__(self, path: Path) -> None:
-        ensure_dir(path.parent)
-        path.touch(mode=0o600, exist_ok=True)
-        self._engine = _create_engine(path)
-        Base.metadata.create_all(self._engine)
+    """A SQLite file (`Path`) or a PostgreSQL database (URL).
+
+    With `create=False` nothing is created or upgraded, so read access is enough.
+    """
+
+    def __init__(self, source: Path | str, *, create: bool = True) -> None:
+        self._backend: Backend = (
+            SqliteBackend(source)
+            if isinstance(source, Path)
+            else PostgresBackend(source)
+        )
+        self._engine = self._backend.engine
+        try:
+            if create:
+                self._backend.prepare()
+                self._create_or_upgrade()
+            elif not self._backend.exists():
+                raise StoreError("No secret store yet; run `appkit-vault init`.")
+            else:
+                self._check_version(self._stored_version())
+        except OperationalError as exc:
+            raise StoreError(
+                f"The vault cannot reach its database: {exc.orig}"
+            ) from None
+
+    def _create_or_upgrade(self) -> None:
+        with self._engine.begin() as connection, Session(connection) as session:
+            is_new = not self._backend.has_tables(connection)
+            Base.metadata.create_all(connection)
+            stored = len(UPGRADES) if is_new else self._version(session)
+            self._check_version(stored)
+            for upgrade in UPGRADES[stored:]:
+                upgrade(connection)
+            session.merge(MetaRow(key=_SCHEMA_VERSION, value=str(len(UPGRADES))))
+            session.flush()
+
+    def _stored_version(self) -> int:
+        with self.session() as session:
+            return self._version(session)
+
+    @staticmethod
+    def _version(session: Session) -> int:
+        """How many upgrades ran; stores from before 0.5 have no entry."""
+        row = session.get(MetaRow, _SCHEMA_VERSION)
+        return int(row.value) if row else 0
+
+    @staticmethod
+    def _check_version(stored: int) -> None:
+        if stored > len(UPGRADES):
+            raise StoreError("The vault was written by a newer appkit-vault.")
+
+    def key_lock(self, keys_dir: Path) -> AbstractContextManager[None]:
+        """Held while the passphrase changes."""
+        return self._backend.key_lock(keys_dir)
 
     @contextmanager
     def session(self) -> Generator[Session]:
