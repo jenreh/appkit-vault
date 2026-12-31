@@ -18,13 +18,13 @@ The code is in `appkit_vault/`. Each module or folder has one concern.
 | `agent/` | The background service, with one class per system behind the `Service` protocol. `container_dns.py` keeps the DNS redirect of [Apple Container](../user/containers.md#apple-container) alive, and `doctor.py` holds the checks of `appkit-vault doctor`. |
 | `trust.py` | `appkit-vault trust`, which adds `ca.pem` to the trust store of the user. |
 | `tls.py` | Creates the local CA and the server certificate, and publishes `ca.pem`. |
-| `factory.py` | `create_app()`, the only place that builds and connects all parts. `open_keyring()` picks the passphrase store. |
+| `factory.py` | `create_app()`, the only place that builds and connects all parts. `open_keyring()` picks the passphrase store. `open_reader()` is the entry point for applications that use the vault as a library. |
 | `context.py` | `Services`, the frozen set of services that every route gets. |
 | `guard.py` | `LocalOnlyGuard`, the ASGI middleware in front of every request. It also sets the security headers. |
 | `api/` | The Key Vault REST API with `routes.py`, the JSON shapes in `schemas.py`, and the errors in `errors.py`. |
 | `auth/` | GitHub sign in and the tokens of the vault. See [Sign in and tokens](auth.md). |
 | `ui/` | The web interface with routes, Jinja2 templates and static files. It uses htmx and needs no Node build. |
-| `storage/` | SQLite access in `database.py`, the tables in `models.py`, and `SecretService` in `secrets.py`. |
+| `storage/` | The database in `database.py`, its SQLite and PostgreSQL backends in `engines.py`, the tables in `models.py`, and `SecretService` in `secrets.py`. |
 | `crypto/` | The encryption of values and the passphrase. See [Encryption and storage](encryption.md). |
 | `config.py` | `VaultSettings`, read from `VAULT_*` variables and `vault.env`. |
 | `hosts.py` | `LOCAL_NAMES`, the host names the vault answers to and signs certificates for. |

@@ -22,6 +22,8 @@ Set these as environment variables or in `~/.config/appkit-vault/vault.env`. An 
 | `VAULT_ALLOWED_HOSTS` | empty | Extra host names for the vault, comma separated. |
 | `VAULT_CONTAINER_DNS_IP` | `203.0.113.113` | IPv4 address that Apple Container redirects to `127.0.0.1`. Change it only if your network uses it, then [install the DNS rule](containers.md#apple-container) again. |
 | `VAULT_PASSPHRASE_STORE` | `keychain` on macOS and Windows, `file` on Linux | Where the generated passphrase lives, see [below](#encryption). |
+| `VAULT_PASSPHRASE_FILE`, `VAULT_PASSPHRASE` | empty | Your own passphrase instead of a generated one, see [Use PostgreSQL](postgresql.md). |
+| `VAULT_DATABASE_URL` | empty | PostgreSQL instead of the SQLite file, see [Use PostgreSQL](postgresql.md). |
 | `VAULT_DATA_DIR` | `~/.config/appkit-vault/data` | Encrypted secrets, owner, token hashes. |
 | `VAULT_KEYS_DIR` | `~/.config/appkit-vault/keys` | Token signing key, TLS key, and the passphrase on Linux. |
 | `VAULT_CERTS_DIR` | `~/.config/appkit/vault-certs` | `ca.pem` for clients. |

@@ -11,6 +11,8 @@ from appkit_vault.config import VaultSettings
 from appkit_vault.factory import open_store
 from appkit_vault.storage.secrets import NotFoundError, SecretService
 
+pytestmark = pytest.mark.usefixtures("each_store")
+
 
 def _service(base: Path) -> SecretService:
     settings = VaultSettings(

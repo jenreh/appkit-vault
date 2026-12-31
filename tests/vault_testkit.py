@@ -8,6 +8,8 @@ from urllib.parse import parse_qs
 
 import httpx2
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.pool import NullPool
 
 from appkit_vault.config import VaultSettings
 from appkit_vault.factory import create_app
@@ -84,6 +86,30 @@ def make_settings(tmp_path: Path, **overrides: Any) -> VaultSettings:
     }
     values.update(overrides)
     return VaultSettings(**values)
+
+
+def stored_bytes(settings: VaultSettings) -> bytes:
+    """Everything the database of the vault holds."""
+    if isinstance(settings.database_source, Path):
+        return b"".join(path.read_bytes() for path in settings.data_dir.iterdir())
+    return _dump_schema(settings.database_source).encode()
+
+
+def _dump_schema(url: str) -> str:
+    """Every row of the vault on PostgreSQL as text; bytes also decoded."""
+    engine = create_engine(url, poolclass=NullPool)
+    rows: list[str] = []
+    with engine.connect() as connection:
+        tables = connection.exec_driver_sql(
+            "SELECT tablename FROM pg_tables WHERE schemaname = 'vault'"
+        )
+        for table in tables.scalars().all():
+            for row in connection.exec_driver_sql(f'SELECT * FROM vault."{table}"'):  # noqa: S608
+                rows.extend(
+                    value.decode("latin-1") if isinstance(value, bytes) else str(value)
+                    for value in row
+                )
+    return "\n".join(rows)
 
 
 class Vault:

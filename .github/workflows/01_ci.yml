@@ -35,6 +35,20 @@ jobs:
   python:
     name: Lint and test (Python)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19.0-trixie
+        env:
+          # Only this job can reach the server, and it lives as long as the job.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1"
+          --health-interval 2s
+          --health-retries 30
+    env:
+      TEST_POSTGRES_URL: postgresql+psycopg://postgres@127.0.0.1:5432/postgres
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -31,6 +31,7 @@
             { "text": "Local Azure Key Vault", "link": "/user/azure-key-vault" },
             { "text": "Containers", "link": "/user/containers" },
             { "text": "Run the vault", "link": "/user/run" },
+            { "text": "Use PostgreSQL", "link": "/user/postgresql" },
             { "text": "Settings and security", "link": "/user/settings" }
           ]
         }

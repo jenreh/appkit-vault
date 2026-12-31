@@ -74,6 +74,17 @@ def _read(path: Path) -> str | None:
     return path.read_text().strip() if path.is_file() else None
 
 
+def read_passphrase(path: Path, source: str) -> str:
+    """The passphrase in the file that `source`, a setting or option, names."""
+    try:
+        passphrase = path.expanduser().read_text().strip()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise PassphraseError(f"{source}: cannot read {path}.") from exc
+    if not passphrase:
+        raise PassphraseError(f"{source}: {path} is empty.")
+    return passphrase
+
+
 class _SlotPassphrases(ABC):
     """A `current` and a `pending` slot in a system keychain.
 

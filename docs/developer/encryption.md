@@ -29,7 +29,9 @@ A rotation has three steps. If the process stops between two steps, the next sta
 
 ![Stage the new passphrase, save the data key wrapped with it, then promote the passphrase](../diagrams/passphrase-rotation.svg)
 
-A file lock in the keys folder keeps two processes from rotating at the same time. On Windows the lock gives up with an error after ten seconds.
+A lock keeps two processes from rotating at the same time. With SQLite it is a file in the keys folder, which gives up with an error after ten seconds on Windows. With PostgreSQL it is an advisory lock.
+
+With `VAULT_PASSPHRASE_FILE` or `VAULT_PASSPHRASE`, `GivenKeyring` unlocks the data key instead. It has no passphrase store and nothing to stage, because the operator keeps both passphrases. A rotation is one write.
 
 ## Passphrase stores
 
@@ -43,12 +45,15 @@ The stores are in `crypto/passphrases.py`. `keychain_passphrases()` picks the ke
 
 Each store has a slot for the current and one for the pending passphrase. Both keychain stores share `_SlotPassphrases`, which reads back every write.
 
-## SQLite
+## Databases
 
-`storage/database.py` opens SQLite and creates the tables on start. There are no migrations.
+`storage/database.py` creates and upgrades the tables on start. `storage/engines.py` has one backend for SQLite and one for PostgreSQL.
 
-- Each transaction starts with `BEGIN IMMEDIATE`, so steps that read and then write cannot overlap.
-- `secure_delete` is on, so SQLite overwrites purged rows.
+| | SQLite | PostgreSQL |
+|---|---|---|
+| Transactions run one by one | `BEGIN IMMEDIATE` | An advisory lock at the start |
+| Place of the tables | The file `vault.db` | The schema `vault`, through `schema_translate_map` |
+| Purged rows | Overwritten, because `secure_delete` is on | Stay in the files until PostgreSQL reuses the space |
 
 ## Tables
 
@@ -62,4 +67,4 @@ Each store has a slot for the current and one for the pending passphrase. Both k
 | `ui_sessions` | Hashes of web session ids, the CSRF token and the last use. |
 
 > [!IMPORTANT]
-> If you change a table, keep old databases working, because there are no migrations. `Identity.from_dict()` is one example, because it ignores fields that older versions wrote.
+> If you change a table, add a step to the end of `UPGRADES` in `storage/database.py`. It runs once on stores that exist already, on both databases. New stores get the current tables and skip it. JSON values need no step if the code accepts the old form. `Identity.from_dict()` is one example, because it ignores fields that older versions wrote.
